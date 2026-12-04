@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up Rally data (validated daily snapshot)
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 /srv/apps/pickleball/ops/backup.py

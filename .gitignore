@@ -1,0 +1,14 @@
+node_modules
+data.json
+
+.venv/
+*.sqlite3*
+__pycache__/
+staticfiles/
+.env
+
+# Portable documentation is tracked, recipient/editor runtime state is not.
+handoff/dist/
+handoff/**/.obsidian/*
+!handoff/**/.obsidian/app.json
+handoff/**/.trash/

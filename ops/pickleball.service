@@ -1,0 +1,13 @@
+[Unit]
+Description=Rally Django pickleball league app
+After=network-online.target
+Wants=network-online.target
+[Service]
+WorkingDirectory=/srv/apps/pickleball
+EnvironmentFile=/etc/pickleball.env
+ExecStart=/srv/apps/pickleball/.venv/bin/gunicorn rally.wsgi:application --bind 127.0.0.1:8812 --workers 2 --threads 2 --timeout 90 --access-logfile -
+Restart=always
+RestartSec=3
+UMask=0077
+[Install]
+WantedBy=multi-user.target

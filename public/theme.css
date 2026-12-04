@@ -1,0 +1,56 @@
+/* Optional night palette: black canvas, charcoal elevation, blue actions. */
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;border-radius:12px;padding:8px 10px;background:var(--s2);color:var(--tx);flex-shrink:0;font-size:14px;font-weight:600}
+.theme-toggle .i{width:20px;height:20px}
+.bar .big{min-width:0}
+.splash-theme{display:flex;justify-content:flex-end;padding:calc(var(--st) + 8px) 16px 0;flex-shrink:0}
+input::placeholder,textarea::placeholder{opacity:1}
+html[data-theme="dark"]{
+  --ink:#080808;--s1:#171717;--s2:#242424;--s3:#363636;--line:#383838;
+  --tx:#F5F5F5;--mu:#BDBDBD;--dim:#A6A6A6;
+  --ball:#1D5BFF;--ball-ink:#FFFFFF;--win:#8EB1FF;--loss:#FF8585;--court:#1D5BFF;
+  --board:#303030;--shadow:0 2px 4px rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.22);
+  color-scheme:dark;scrollbar-color:#646464 #171717;
+}
+html[data-theme="dark"] ::selection{background:#1D5BFF;color:#FFFFFF}
+html[data-theme="dark"] input,html[data-theme="dark"] textarea{caret-color:var(--ball)}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:var(--dim)}
+html[data-theme="dark"] .tabbar{background:#171717;border-color:var(--line);box-shadow:0 8px 28px rgba(0,0,0,.4)}
+html[data-theme="dark"] .hero{background:#101C35;color:var(--tx);box-shadow:var(--shadow);border:1px solid #314D83}
+html[data-theme="dark"] .hero .nm{color:#8EB1FF}
+html[data-theme="dark"] .hero .meta div,html[data-theme="dark"] .hero .muted{color:#C5D6FF!important}
+html[data-theme="dark"] .hero .meta b{color:#EFF4FF}
+html[data-theme="dark"] .hero .meta b span{color:#C5D6FF!important}
+html[data-theme="dark"] .hero .pill{background:#24385C;color:#D3E0FF}
+html[data-theme="dark"] .hero .pill.hi{background:var(--ball);color:var(--ball-ink)}
+html[data-theme="dark"] .hero::after{border-color:var(--ball);opacity:.12}
+html[data-theme="dark"] .seg button.on,html[data-theme="dark"] .wk.on{background:var(--ball);color:var(--ball-ink)}
+html[data-theme="dark"] .wk.on span{color:#FFFFFF}
+html[data-theme="dark"] .wk.on .prog{background:#153BA3}
+html[data-theme="dark"] .wk.on .prog i{background:#FFFFFF}
+html[data-theme="dark"] .sb-side.win .digits,html[data-theme="dark"] .divgrid button.on,html[data-theme="dark"] .divsw button.on,
+html[data-theme="dark"] .vchips button.on,html[data-theme="dark"] .vk-pickleball,html[data-theme="dark"] .rsvp-options button[aria-pressed="true"]{color:var(--ball-ink)}
+html[data-theme="dark"] .sb-side.lose .digits{color:#C1C1C1}
+html[data-theme="dark"] .sb-side.lose .res{background:#412326;color:var(--loss)}
+html[data-theme="dark"] .brow.me{background:#172640}
+html[data-theme="dark"] .vk-tennis{background:#172640}
+html[data-theme="dark"] .person-status.joined{background:#183728;color:#A8E6BC}
+html[data-theme="dark"] .avatar{color:var(--ball-ink)}
+html[data-theme="dark"] .avatar.spec{color:var(--mu)}
+html[data-theme="dark"] .disp{color:#FFC081}
+html[data-theme="dark"] .disp-note{background:#382611;color:#FFD8A8}
+html[data-theme="dark"] .btn.danger{border-color:#8C494D}
+html[data-theme="dark"] .connection-status,html[data-theme="dark"] .action-error{background:#352610;color:#FFDB9C;border-color:#AA762B}
+html[data-theme="dark"] .action-error button{background:#513916;color:#FFE3B0}
+html[data-theme="dark"] .scrim{background:rgba(0,0,0,.72)}
+html[data-theme="dark"] .ios-hint{background:#252525;color:var(--tx);border:1px solid var(--line)}
+html[data-theme="dark"] .ios-hint b{color:var(--ball)}
+html[data-theme="dark"] :focus-visible{outline-color:var(--ball)}
+html[data-theme="dark"] a,html[data-theme="dark"] .profile-edit,html[data-theme="dark"] .session-panel summary,html[data-theme="dark"] .sb-top .live,html[data-theme="dark"] .auto,html[data-theme="dark"] .splash h1 em,html[data-theme="dark"] .ios-hint b,html[data-theme="dark"] .desktop-tool:hover b{color:#8EB1FF}
+html[data-theme="dark"] .desktop-tool,html[data-theme="dark"] .workspace-brand{color:var(--tx)}
+/* Text-only inline accents need a lighter blue, solid actions retain #1D5BFF. */
+html[data-theme="dark"] [style*="color:var(--ball)"]:not([style*="background:var(--ball)"]){color:#8EB1FF!important}
+html[data-theme="dark"] [style*="background:var(--ball)"]{color:#FFFFFF!important}
+/* Print and QR remain white for readable paper and dependable camera scanning. */
+@media print{html[data-theme="dark"],html[data-theme="dark"] body{background:#fff!important;color:#000!important;color-scheme:light}}
+@media(max-width:420px){.bar .theme-label{display:none}.bar .theme-toggle{width:44px;padding:8px}}
+@media(max-width:360px){.bar .big{font-size:30px}.bar>.btn.sm{padding:8px 10px;font-size:14px}}

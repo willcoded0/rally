@@ -1,0 +1,50 @@
+/* Adaptive workspace. Phone controls and order remain unchanged below 1024px. */
+.workspace-nav,.desktop-controls{display:none}
+.settings-section{display:contents}
+.settings-workspace .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.settings-workspace .field,.settings-workspace input{min-width:0}
+@media(max-width:360px){.settings-workspace .two:has(#s_startDate){grid-template-columns:1fr}}
+@media(min-width:1024px){
+ #app{max-width:1600px}
+ .screen:not(.admin-screen){max-width:760px;left:0;right:0;margin:auto}
+ .admin-screen{padding-left:224px}
+ .admin-screen>.bar{padding:24px 32px 16px;min-height:88px}
+ .admin-screen>.body{padding:16px 32px 40px}
+ .admin-screen>.dashboard-workspace{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;align-content:start;align-items:start}
+ .dashboard-group{min-width:0}
+ .dashboard-group>.eyebrow{margin-top:0;min-height:44px;gap:12px}
+ .admin-screen.has-tabs>.body{padding-bottom:40px}
+ .admin-screen>.tabbar{display:none}
+ .workspace-nav{display:flex;position:absolute;inset:0 auto 0 0;width:224px;background:var(--s1);border-right:1px solid var(--line);padding:28px 16px;flex-direction:column;overflow-y:auto}
+ .workspace-brand{display:block;font:800 38px var(--num);color:var(--tx);text-decoration:none;padding:0 12px 24px}
+.workspace-brand img{display:inline-block;width:44px;height:44px;vertical-align:-6px;margin-right:12px;border-radius:10px}
+ .workspace-brand span{display:block;font:500 12px Inter,system-ui,sans-serif;color:var(--mu);margin-top:8px}
+ .workspace-nav nav{display:grid;gap:4px;margin-bottom:24px}
+ .workspace-nav nav a{display:flex;align-items:center;gap:12px;min-height:46px;padding:10px 12px;border-radius:10px;color:var(--mu);font-size:14px;font-weight:600;text-decoration:none}
+ .workspace-nav nav a:hover,.workspace-nav nav a[aria-current]{background:var(--s2);color:var(--tx)}
+ .workspace-nav nav a svg{width:20px;height:20px;flex-shrink:0}
+ .workspace-nav .eyebrow{overflow-wrap:anywhere;margin:8px 12px 12px}
+ .workspace-foot{margin:auto 12px 0;font-size:12px;line-height:1.6;color:var(--mu)}
+ .admin-screen>.league-nav{grid-template-columns:repeat(5,minmax(0,1fr));margin:0 32px 12px;max-width:800px}
+ .admin-screen>.divsw{margin-left:32px;margin-right:32px}
+ .organizer-workspace{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:28px;align-items:start}
+ .game-workspace{min-width:0}
+ .desktop-controls{display:flex;flex-direction:column;gap:8px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:20px;position:sticky;top:0;max-height:calc(100dvh - 190px);overflow-y:auto}
+ .desktop-controls h2{font:700 23px var(--num);margin:0 0 6px}
+ .desktop-tool{display:flex;flex-direction:column;gap:5px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--tx);text-decoration:none;font-size:14px;min-height:58px}
+ .desktop-tool:hover b{color:var(--ball)}
+ .desktop-tool span,.desktop-controls p{font-size:12px;line-height:1.5;color:var(--mu)}
+ .desktop-controls .btn{font-size:13px;min-height:44px;padding:10px}
+ .desktop-controls .eyebrow{margin-top:16px}
+ .court-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:12px}
+ .court-grid .sb{min-width:0;margin:0 0 12px;width:100%}
+ .settings-workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-content:start;align-items:start}
+ .settings-section{display:block;min-width:0;padding:24px;background:var(--s1);border:1px solid var(--line);border-radius:16px}
+ .settings-section>.eyebrow:first-child{margin-top:0}
+ .settings-section .two{gap:12px}
+ .admin-screen .sheet{max-width:620px}
+ .sheet{bottom:auto;top:50%;transform:translateY(-50%);max-height:88dvh;border-radius:24px;animation:none}
+ a:focus-visible{outline:3px solid var(--ball);outline-offset:3px}
+}
+@media(min-width:1400px){.organizer-workspace{grid-template-columns:minmax(0,1fr) 300px;gap:36px}.workspace-nav{width:240px}.admin-screen{padding-left:240px}}
+@media print{.workspace-nav,.desktop-controls{display:none!important}.admin-screen{padding-left:0}}

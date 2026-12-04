@@ -1,0 +1,24 @@
+{
+  "name": "pickleball-league",
+  "version": "1.0.0",
+  "description": "Rally: Django-backed mobile pickleball league manager",
+  "scripts": {
+    "test": ".venv/bin/python manage.py test --noinput && node tests/syntax.js && node test.js && node tests/sim.js && node tests/practice.js && node tests/sessions.js",
+    "start": ".venv/bin/python manage.py runserver 127.0.0.1:3000",
+    "e2e": "node tests/e2e.js",
+    "e2e:usability": "node tests/usability.js",
+    "e2e:theme": "node tests/theme.js",
+    "e2e:desktop": "node tests/desktop.js",
+    "e2e:persistence": "node tests/persistence.js",
+    "e2e:safari": "docker run --rm --network host --ipc=host -v \"$PWD\":/app -w /app -e ENGINE=webkit -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright mcr.microsoft.com/playwright:v1.65.1-noble bash -c \"apt-get update -qq && apt-get install -y -qq python3-venv >/dev/null && python3 -m venv /tmp/rally-venv && /tmp/rally-venv/bin/pip install -r requirements.txt >/dev/null && PYTHON=/tmp/rally-venv/bin/python node tests/e2e.js\"",
+    "admin": ".venv/bin/python manage.py organizer",
+    "deploy": "./deploy.sh",
+    "practice": "node tests/practice.js"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {},
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

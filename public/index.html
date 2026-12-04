@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Rally">
+<script src="./config.js"></script><script src="./theme.js"></script>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./apple-touch-icon.png?v=4"><link rel="icon" href="./icon.svg?v=4">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<title>Rally League</title>
+<style>
+:root{
+  /* White + blue. 60% white/cool-gray surfaces, 30% navy text, 10% blue accent. 8pt spacing grid. */
+  --ink:#F4F7FC;--s1:#FFFFFF;--s2:#EEF3FB;--s3:#DCE6F5;--line:#E6ECF5;
+  --tx:#0B1B33;--mu:#55657E;--dim:#8D9AB0;
+  --ball:#1D5BFF;--ball-ink:#FFFFFF;--win:#1D5BFF;--loss:#E5484D;--court:#1D5BFF;
+  --board:#0B1B33;--shadow:0 1px 2px rgba(11,27,51,.06),0 4px 16px rgba(11,27,51,.06);
+  --r:16px;--rs:12px;
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);
+  --num:'Barlow Condensed',ui-sans-serif,system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--tx);font:16px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text',Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--s2);border:1px solid transparent;border-radius:var(--rs);padding:13px 14px;width:100%;outline:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--ball)}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+input[type=date],input[type=time]{min-height:48px}
+a{color:var(--ball);text-decoration:none}
+
+/* app shell: full-height phone layout */
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:560px;margin:0 auto;overflow:hidden;background:var(--ink)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--ink);will-change:transform}
+.screen.in-r{animation:inR .32s var(--ease)}.screen.in-l{animation:inL .32s var(--ease)}.screen.in-f{animation:inF .2s ease-out}
+@keyframes inR{from{transform:translateX(100%)}}@keyframes inL{from{transform:translateX(-30%);opacity:.4}}@keyframes inF{from{opacity:0}}
+.bar{padding:calc(var(--st) + 8px) 16px 8px;display:flex;align-items:center;gap:8px;min-height:56px;flex-shrink:0}
+.bar h1{font-size:17px;font-weight:600;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .big{font:800 34px/1 var(--num);text-transform:uppercase;letter-spacing:.5px}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--s1);flex-shrink:0}
+.icon-btn:active{transform:scale(.92)}
+.body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px calc(24px + var(--sb))}
+.has-tabs .body{padding-bottom:calc(96px + var(--sb))}
+
+/* bottom tab bar */
+.tabbar{position:absolute;left:12px;right:12px;bottom:calc(10px + var(--sb));height:64px;background:rgba(255,255,255,.9);box-shadow:0 8px 32px rgba(11,27,51,.12);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:22px;display:flex;z-index:5;border:1px solid var(--line)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--dim);font-weight:500}
+.tabbar button.on{color:var(--tx)}.tabbar button.on svg{color:var(--ball)}
+svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* building blocks */
+.list,.sb,.board,.hero,.leader>div,.wk,.score-in{box-shadow:var(--shadow)}
+.row,.opts button,.seg button,.icon-btn,.stepper button{min-height:44px}
+.icon-btn{width:44px;height:44px}
+.hero{background:linear-gradient(135deg,#1D5BFF,#0F3FCC);color:#fff}.hero .meta div{color:#C9D8FF}.hero .meta b{color:#fff}
+.hero .pill{background:rgba(255,255,255,.18);color:#fff}.hero .pill.hi{background:#fff;color:var(--ball)}.hero .muted{color:#DCE6FF!important}
+.hero::after{border-color:#fff}
+.sb.mine{box-shadow:inset 0 0 0 2px var(--ball),var(--shadow)}
+
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:22px 4px 10px}
+.list{background:var(--s1);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.row:last-child{border-bottom:0}.row:active{background:var(--s2)}
+.row .main{flex:1;min-width:0}.row .t{font-weight:600}.row .s{color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{color:var(--dim)}
+.pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--s2);color:var(--mu)}
+.pill.hi{background:var(--ball);color:var(--ball-ink)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:16px;background:var(--ball);color:var(--ball-ink);font-weight:700;width:100%;font-size:16px;transition:transform .12s}
+.btn:active{transform:scale(.97)}.btn.ghost{background:var(--s2);color:var(--tx)}.btn.danger{background:transparent;color:var(--loss);border:1px solid #F6C9CA}
+.btn.sm{height:38px;width:auto;padding:0 14px;font-size:14px;border-radius:12px}
+.stack>*+*{margin-top:10px}
+.field{margin-bottom:14px}.field label{display:block;font-size:13px;color:var(--mu);margin:0 0 6px 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--loss);font-size:14px;min-height:20px;margin:8px 4px}
+.muted{color:var(--mu);font-size:14px}
+.empty{text-align:center;padding:48px 24px;color:var(--mu)}
+.empty b{display:block;color:var(--tx);font-size:17px;margin-bottom:6px}
+
+/* division picker grid */
+.divgrid{display:grid;grid-template-columns:72px repeat(3,1fr);gap:8px;align-items:center}
+.divgrid b{font-size:12px;color:var(--mu);font-weight:600;text-align:center}.divgrid b:nth-child(4n+5){text-align:left}
+.divgrid button{height:48px;border-radius:var(--rs);background:var(--s1);box-shadow:var(--shadow);color:var(--dim);display:grid;place-items:center}
+.divgrid button.on{background:var(--ball);color:#fff}
+.divsw{display:flex;gap:8px;overflow-x:auto;padding:0 16px 8px;scrollbar-width:none;flex-shrink:0}.divsw::-webkit-scrollbar{display:none}
+.divsw button{flex-shrink:0;height:32px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:600;background:var(--s2);color:var(--mu)}
+.divsw button.on{background:var(--ball);color:#fff}
+/* score attribution + locks */
+.sb-by{padding:0 14px 10px;font-size:12px;color:var(--mu)}
+.lockbar{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--s1);border-radius:var(--r);padding:10px 12px 10px 14px;margin:4px 0 12px;font-size:13px;color:var(--mu);box-shadow:var(--shadow)}
+.lockbar button{min-height:36px;padding:0 14px;border-radius:18px;background:var(--s3);color:var(--tx);font-weight:600;font-size:14px;white-space:nowrap}
+/* venue finder */
+.vsearch{position:relative;margin-bottom:6px}.vsearch .field{position:relative}
+.vsug{background:var(--s1);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;margin-top:6px}
+.vsug:empty{display:none}
+.vs{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 14px;min-height:52px;border-top:1px solid var(--line)}
+.vs:first-child{border-top:0}.vs .main{min-width:0;flex:1}.vs .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vs .s{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-h{font-size:13px;color:var(--mu);padding:10px 14px}
+.vk{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;background:var(--s3);color:var(--mu)}
+.vk-pickleball{background:var(--ball);color:#fff}.vk-tennis{background:#e7f0ff;color:var(--ball)}
+.vchips{display:flex;gap:8px;overflow-x:auto;margin:0 0 10px;padding:2px}
+.vchips button{min-height:36px;padding:0 14px;border-radius:18px;background:var(--s1);box-shadow:var(--shadow);font-weight:600;font-size:14px;white-space:nowrap}
+.vchips button.on{background:var(--ball);color:#fff}.vchips span{opacity:.6;font-weight:500}
+.skel{background:linear-gradient(90deg,var(--s3),var(--s2),var(--s3));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:6px}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+#printout{display:none}.help h2{margin:24px 4px 10px}.help p,.help li{line-height:1.6}.help ol{padding-left:26px}.help li{margin-bottom:10px}
+@media print{body>*{display:none!important}body>#printout{display:block!important;color:#000;background:#fff;font-family:Arial,sans-serif}#printout h2{break-after:avoid}#printout table{width:100%;border-collapse:collapse;margin-bottom:24px}#printout th,#printout td{padding:7px;border:1px solid #aaa;text-align:left;font-size:12px}#printout tr{break-inside:avoid}html,body{overflow:visible!important;height:auto!important}}
+/* participant portraits: team-first, simple status chips */
+.seg{overflow-x:auto;flex-shrink:0}.seg button{white-space:nowrap;flex-shrink:0}
+.people-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 4px 24px}.people-heading h1{font-size:28px;margin:0 0 5px}.people-heading p{font-size:13px;color:var(--mu);margin:0}.profile-edit{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--ball);min-width:60px;min-height:60px}
+.avatar{overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.av-blue{background:#1D4ED8!important;color:#fff!important}.av-teal{background:#0F766E!important;color:#fff!important}.av-purple{background:#6D28D9!important;color:#fff!important}.av-orange{background:#C2410C!important;color:#fff!important}
+.team-group{background:var(--s1);border-radius:var(--r);padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}.team-head{display:flex;align-items:center;gap:8px;margin-bottom:16px}.team-head h2{font-family:inherit;font-size:16px;font-weight:700;margin:0;flex:1;overflow-wrap:anywhere}.team-head>span:last-child{font-size:13px;color:var(--mu)}.team-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}.dot-0{background:#1D4ED8}.dot-1{background:#0F766E}.dot-2{background:#6D28D9}.dot-3{background:#C2410C}
+.people-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 8px}.person{min-width:0;text-align:center}.person .avatar{width:56px;height:56px;margin:auto;font-size:19px}.person-name{font-size:12px;font-weight:600;line-height:1.35;margin:7px 0 5px;overflow-wrap:anywhere}.person-status{display:inline-block;background:var(--s2);color:var(--mu);font-size:10px;font-weight:600;border-radius:10px;padding:3px 7px}.person-status.joined{background:#DCFCE7;color:#166534}
+.photo-preview{display:flex;justify-content:center;margin:20px 0}.photo-preview .avatar{width:110px;height:110px;font-size:36px}.avatar-choices{display:flex;justify-content:center;gap:20px;margin:12px 0 24px}.avatar-choices button{width:48px;height:48px;min-height:48px}
+@media(max-width:350px){.people-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* session details and attendance, within the existing Games screen */
+.session-panel{background:var(--s1);border-radius:var(--r);padding:16px;margin:12px 0;box-shadow:var(--shadow)}
+.session-panel h2{font-size:18px;margin:0 0 5px}.session-meta{color:var(--mu);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.session-pin{background:var(--s2);padding:12px;border-radius:12px;margin-bottom:14px;overflow-wrap:anywhere}.session-pin p{white-space:pre-wrap;margin:6px 0 0;font-size:15px;line-height:1.45}.session-pin small{color:var(--mu)}
+.rsvp-options{display:flex;gap:6px;margin-top:12px}.rsvp-options button{flex:1;min-height:44px;padding:8px 5px;border-radius:12px;background:var(--s2);font-weight:600;font-size:14px;color:var(--tx)}.rsvp-options button[aria-pressed="true"]{background:var(--ball);color:white}
+.session-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.session-actions button{min-height:44px;border-radius:12px;padding:8px 12px;background:var(--s2);color:var(--tx);font-weight:600;font-size:14px}
+.session-panel details{margin-top:12px;border-top:1px solid var(--s3);padding-top:8px}.session-panel summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--ball);font-weight:600;font-size:14px}.session-notes{white-space:pre-wrap;font-size:15px;line-height:1.5;overflow-wrap:anywhere;margin:8px 0}
+.attendance-person{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--s3)}.attendance-person .main{flex:1;min-width:0;overflow-wrap:anywhere}.attendance-person strong{font-size:15px}.attendance-person .session-actions{margin-top:6px}.attendance-person select{padding:9px 10px;min-height:44px;width:100%;margin-top:6px}
+/* disputes */
+.disp{color:#C2410C;font-weight:700}
+.sb.dispute{box-shadow:inset 0 0 0 1.5px #F59E0B,var(--shadow)}
+.disp-note{background:#FFF7ED;color:#7C2D12}
+/* member avatars */
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--ball);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0}
+.avatar.spec{background:var(--s3);color:var(--mu)}
+.search{margin-bottom:8px}
+/* stepper */
+.stepper{display:flex;align-items:center;background:var(--s2);border-radius:var(--rs);height:52px}
+.stepper button{width:52px;height:52px;font-size:22px;color:var(--mu)}.stepper button:active{color:var(--ball)}
+.stepper input{background:none;text-align:center;font:700 22px var(--num);padding:0;border:0}
+
+/* segmented tabs inside league */
+.seg{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none;flex-shrink:0}.seg::-webkit-scrollbar{display:none}
+.seg button{height:36px;padding:0 16px;border-radius:99px;background:var(--s1);color:var(--mu);font-weight:600;font-size:14px;white-space:nowrap}
+.seg button.on{background:var(--tx);color:var(--ink)}
+
+/* league hero */
+.hero{border-radius:24px;padding:18px;background:var(--s1);position:relative;overflow:hidden;margin-bottom:6px}
+.hero::after{content:'';position:absolute;right:-60px;top:-60px;width:180px;height:180px;border-radius:50%;border:28px solid var(--ball);opacity:.12}
+.hero .nm{font:800 30px/1 var(--num);text-transform:uppercase;margin:8px 0 12px;letter-spacing:.3px}
+.hero .meta{display:flex;gap:18px}.hero .meta div{font-size:12px;color:var(--mu)}.hero .meta b{display:block;font:700 22px var(--num)}
+
+/* SCOREBOARD match card */
+.sb{background:var(--s1);border-radius:var(--r);margin-bottom:10px;overflow:hidden;width:100%;text-align:left;display:block;position:relative}
+.sb:active{transform:scale(.985)}
+.sb.mine{box-shadow:inset 0 0 0 1.5px var(--ball)}
+.sb-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px 0;font-size:12px;color:var(--mu);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.sb-top .live{color:var(--ball)}
+.sb-side{display:flex;align-items:center;gap:12px;padding:8px 14px}
+.sb-side .who{flex:1;min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-side.lose .who{color:var(--mu)}
+.sb-side .res{font:700 13px var(--num);width:22px;text-align:center;border-radius:6px;padding:2px 0;letter-spacing:.05em}
+.sb-side.win .res{background:var(--win);color:var(--ball-ink)}.sb-side.lose .res{background:#FDECEC;color:var(--loss)}
+.digits{font:800 34px/1 var(--num);min-width:56px;text-align:center;background:var(--board);border-radius:10px;padding:6px 8px;color:#fff;letter-spacing:1px;font-variant-numeric:tabular-nums;box-shadow:none}
+.sb-side.win .digits{background:var(--ball);color:#fff}
+.sb-side.lose .digits{color:#7C8AA3}
+.digits.nil{background:var(--s2);color:var(--dim)}
+.sb-div{height:1px;background:var(--line);margin:0 14px}
+.round-h{display:flex;justify-content:space-between;align-items:baseline;margin:20px 4px 10px}
+.round-h b{font:700 20px var(--num);text-transform:uppercase;letter-spacing:.5px}.round-h span{color:var(--mu);font-size:13px}
+
+/* standings scoreboard */
+.board{background:var(--s1);border-radius:var(--r);overflow:hidden}
+.board-h,.brow{display:grid;grid-template-columns:22px minmax(0,1fr) 58px 36px 36px 42px;align-items:center;gap:4px;padding:0 12px}
+.board-h{height:36px;font-size:11px;color:var(--dim);font-weight:600;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.board-h>*:nth-child(n+3),.brow>*:nth-child(n+3){text-align:center}
+.brow{min-height:58px;border-bottom:1px solid var(--line)}.brow:last-child{border-bottom:0}
+.brow.me{background:#EAF1FF}
+.rk{font:700 18px var(--num);color:var(--mu)}.brow:nth-child(2) .rk{color:var(--ball)}
+.brow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wl{font:800 22px var(--num);background:var(--s2);border-radius:8px;padding:4px 0;letter-spacing:.5px}
+.wl .w{color:var(--win)}.wl .l{color:var(--loss)}.wl .d{color:var(--dim)}
+.pn{font:700 18px var(--num)}.pn.pos{color:var(--win)}.pn.neg{color:var(--loss)}
+
+/* leader podium */
+.leader{display:flex;gap:10px;margin-bottom:12px}
+.leader>div{flex:1;min-width:0;background:var(--s1);border-radius:var(--r);padding:12px}
+.leader .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leader .lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);font-weight:600}
+.leader .v{font:800 28px/1.1 var(--num);margin-top:4px}.leader .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* bracket */
+.bracket{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory;margin:0 -16px;padding-left:16px;padding-right:16px}
+.bcol{min-width:78%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.bcol h3{font:700 16px var(--num);text-transform:uppercase;color:var(--mu);margin:0 0 4px;letter-spacing:.06em}
+.seed{font:700 12px var(--num);color:var(--dim);margin-right:6px}
+.champ{background:var(--ball);color:var(--ball-ink);border-radius:var(--r);padding:20px;text-align:center}
+.champ small{font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:11px}.champ div{font:800 30px var(--num);text-transform:uppercase}
+
+/* week chips */
+.weeks{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 4px;padding:6px 16px}.weeks::-webkit-scrollbar{display:none}
+.wk{flex-shrink:0;border-radius:14px;background:var(--s1);padding:10px 14px;text-align:left;min-width:92px}
+.wk b{display:block;font:700 18px var(--num);text-transform:uppercase}.wk span{font-size:12px;color:var(--mu)}
+.wk.on{background:var(--tx);color:var(--ink)}.wk.on span{color:#B9C6DC}
+.prog{height:3px;border-radius:2px;background:var(--s3);margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ball)}
+
+/* bottom sheet */
+.scrim{position:fixed;inset:0;background:rgba(11,27,51,.4);z-index:20;animation:inF .2s}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--s1);border-radius:26px 26px 0 0;padding:10px 18px calc(18px + var(--sb));z-index:21;animation:up .32s var(--ease);max-height:92dvh;overflow-y:auto}
+@keyframes up{from{transform:translateY(100%)}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--s3);margin:0 auto 14px}
+.sheet h2{font:800 24px var(--num);text-transform:uppercase;margin:0 0 4px;letter-spacing:.3px}
+.score-in{display:flex;align-items:center;gap:12px;background:var(--ink);border-radius:var(--r);padding:12px;margin-top:10px}
+.score-in .who{flex:1;font-weight:600;min-width:0}
+.score-in .stp{display:flex;align-items:center;gap:6px}
+.score-in .stp button{width:44px;height:44px;border-radius:12px;background:var(--s2);font-size:22px}
+.score-in .stp button:active{background:var(--ball);color:var(--ink)}
+.score-in .stp input{width:64px;text-align:center;font:800 40px var(--num);background:var(--s2);padding:4px 0;border-radius:10px}
+
+/* qr */
+.qr{background:#fff;border-radius:24px;padding:18px;width:min(78vw,300px);margin:6px auto 0}.qr img{width:100%;display:block}
+.code{font:800 40px var(--num);letter-spacing:4px;text-align:center;margin:16px 0 4px}
+
+.toast{position:fixed;left:50%;top:calc(var(--st) + 12px);transform:translateX(-50%);background:var(--tx);color:var(--ink);padding:10px 16px;border-radius:99px;font-weight:600;font-size:14px;z-index:40;animation:inF .2s}
+.calc{background:var(--s2);border-radius:var(--rs);padding:12px 14px;font-size:14px;color:var(--mu);margin:4px 0 14px}.calc b{color:var(--tx)}
+.auto{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ball);margin:0 4px 10px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}.opts button{flex:1;min-width:84px;height:46px;border-radius:var(--rs);background:var(--s2);color:var(--mu);font-weight:600}
+.opts button.on{background:var(--ball);color:var(--ball-ink)}
+.splash{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 20px calc(28px + var(--sb))}
+.splash .logo{width:68px;height:68px;margin-bottom:22px}
+.splash h1{font:800 56px/.92 var(--num);text-transform:uppercase;margin:0 0 12px}
+.splash h1 em{font-style:normal;color:var(--ball)}
+/* ---- iPhone / HIG pass ---- */
+input,select,textarea{font-size:16px} /* <16px makes iOS Safari zoom on focus */
+button,a,.row,.sb{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.hero{background:linear-gradient(135deg,#1D5BFF 0%,#0F3FCC 100%);color:#fff;box-shadow:0 8px 24px rgba(29,91,255,.25)}
+.hero .meta div{color:#C9D8FF}.hero .meta b{color:#fff}.hero .meta b span{color:#9DB8FF!important}
+.hero .pill{background:rgba(255,255,255,.2);color:#fff}.hero .pill.hi{background:#fff;color:var(--ball)}
+.hero .muted{color:#DCE6FF!important}.hero::after{border-color:#fff;opacity:.1}
+.tabbar{-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);background:rgba(255,255,255,.72)}
+.bar .big{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',var(--num);font-weight:800;text-transform:none;font-size:34px;letter-spacing:.2px}
+.ios-hint{position:fixed;left:12px;right:12px;top:calc(var(--st) + 12px);z-index:30;background:var(--tx);color:#fff;border-radius:16px;padding:14px 44px 14px 16px;font-size:14px;line-height:1.35;box-shadow:0 8px 32px rgba(11,27,51,.3);animation:up .32s var(--ease)}
+.ios-hint b{color:#9DB8FF}.ios-hint button{position:absolute;right:8px;top:8px;width:32px;height:32px;color:#fff;font-size:20px}
+:focus-visible{outline:3px solid #7FA6FF;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Comfortable controls and readable supporting text, without removing advanced tools. */
+.btn.sm,.divsw button,.lockbar button,.vchips button,.ios-hint button{min-height:44px}
+.ios-hint button{width:44px;top:2px;right:2px}
+.field label,.row .s,.session-meta,.muted{font-size:15px}
+.row .s{white-space:normal;overflow-wrap:anywhere}
+.person-name{font-size:14px}.person-status{font-size:12px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--ball);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.league-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;gap:6px}
+.league-nav.organizer-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+.league-nav button{height:auto;min-height:44px;padding:8px 4px;white-space:normal;overflow-wrap:anywhere}
+.sheet-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;position:sticky;top:-10px;background:var(--s1);z-index:1;padding-top:4px}
+.sheet-top .grab{margin:0 0 0 4px}.sheet-close{min-height:44px;padding:8px 12px;border-radius:12px;background:var(--s2);font-weight:600}
+.sheet:focus{outline:none}.sheet .field label{font-size:15px}
+.connection-status,.action-error{background:#FFF4D6;color:#593B00;border:1px solid #D8B45F;border-radius:12px;padding:12px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.connection-status{margin:0 16px 8px;flex-shrink:0}.action-error{margin:8px 0 16px}.action-error p{margin:0 0 8px}.action-error button{color:#593B00;background:#FFE8AD}
+.membership-summary{margin:12px 0;padding:14px;background:var(--s1);border-radius:16px}.membership-summary p{margin:0 0 10px;overflow-wrap:anywhere}
+.screen{will-change:auto}.screen.in-r,.screen.in-l{animation-duration:.16s}.sheet{animation-duration:.18s}
+.btn{height:auto;min-height:52px;padding:12px 14px}.btn.sm{height:auto;min-height:44px;padding:8px 14px}
+.score-in{flex-wrap:wrap}.score-in .stp input{width:2.5ch;min-width:64px}
+.route-loading{position:fixed;bottom:calc(16px + var(--sb));left:50%;transform:translateX(-50%);background:var(--tx);color:var(--ink);padding:10px 18px;border-radius:14px;z-index:15;font-weight:600;pointer-events:none}
+@media(max-width:360px){.league-nav:not(.organizer-nav){grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><link rel="stylesheet" href="./theme.css"><link rel="stylesheet" href="./desktop.css?v=4"></head>
+<body><div id="app"></div>
+<script src="./usability.js"></script>
+<script>
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):'';
+const DIV={womens:"Women's",mens:"Men's",mixed:'Mixed'};
+const fmtDate=d=>d?new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}):'';
+const fmtTime=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);return `${(h%12)||12}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`};
+const I={
+ back:'<path d="M15 18l-6-6 6-6"/>',chev:'<path d="M9 18l6-6-6-6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+ trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0V4zM17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/>',
+ pin:'<path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+ ball:'<circle cx="12" cy="12" r="9"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="12" cy="13" r="1"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0114 0M16 4a3.5 3.5 0 010 7M22 20a7 7 0 00-4-6.3"/>',
+ copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ refresh:'<path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+ out:'<path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 17l5-5-5-5M15 12H3"/>',share:'<path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v14"/>',
+ check:'<path d="M5 12l5 5L20 7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',bracket:'<path d="M4 4h5v6H4M4 14h5v6H4M9 7h4v10H9M13 12h7"/>',spark:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>'
+};
+const ic=(n,s='')=>`<svg class="i" viewBox="0 0 24 24" style="${s}">${I[n]}</svg>`;
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);t.setAttribute('role','status');setTimeout(()=>t.remove(),5000)};
+const fail=(e,retry)=>UX.showFailure(e,retry);
+
+let adminToken=localStorage.adminToken||'', memberTokens=JSON.parse(localStorage.memberTokens||'{}');
+const leagueReads=new Map();let statusChecked=0,routeSequence=0;
+async function api(path,opt={},tok){
+  let result;try{result=await UX.request(path,opt,tok??adminToken)}catch(e){if(opt.method&&opt.method!=='GET')leagueReads.clear();throw e}
+  if(opt.method&&opt.method!=='GET'){leagueReads.clear();if(/^(setup|login|logout|admins)(\/|$)/.test(path)){ST.status=null;statusChecked=0}}
+  return result;
+}
+async function leagueRead(path,tok,refresh=false){const key=tok+':'+path,cached=leagueReads.get(key);if(!refresh&&cached&&Date.now()-cached.at<20000)return cached.data;const data=await api(path,{},tok);leagueReads.set(key,{data,at:Date.now()});return data}
+const post=(p,b,t)=>api(p,{method:'POST',body:b||{}},t), put=(p,b)=>api(p,{method:'PUT',body:b}), del=p=>api(p,{method:'DELETE'});
+
+/* ---------- router with layered screen transitions ---------- */
+let lastDepth=0, ST={status:null}, L=null, leagueToken=null;
+const go=h=>{location.hash=h};
+const back=fallback=>{location.replace(fallback||'#/')};
+window.addEventListener('hashchange',()=>route());
+function screen(html,{tabs=null,depth=0}={}){
+  const dir=depth>lastDepth?'in-r':depth<lastDepth?'in-l':'';lastDepth=depth;
+  const organizer=!!ST.status?.admin;
+  app.innerHTML=`<section class="screen ${organizer?'admin-screen':''} ${dir} ${tabs?'has-tabs':''}">${organizer?workspaceNav():''}${html}${tabs?tabbar(tabs):''}</section>`;
+  const header=app.querySelector('.screen > .bar');
+  const themeButton='<button type="button" class="theme-toggle" data-theme-toggle aria-label="Dark mode" aria-pressed="false" onclick="RallyTheme.toggle()"></button>';
+  if(header)header.insertAdjacentHTML('beforeend',themeButton);else app.querySelector('.screen').insertAdjacentHTML('afterbegin','<div class="splash-theme">'+themeButton+'</div>');
+  RallyTheme.refresh();
+  app.querySelectorAll('.field').forEach(field=>{const label=field.querySelector('label'),input=field.querySelector('input,select,textarea');if(label&&input&&input.id)label.htmlFor=input.id});
+  app.querySelectorAll('.err').forEach(e=>e.setAttribute('role','alert'));
+  UX.screenReady();
+}
+function workspaceNav(){
+  const context=L?.me?.role==='admin'&&location.hash.startsWith('#/l/'+L.id);
+  const link=(label,hash,icon)=>`<a href="${hash}" ${location.hash===hash?'aria-current="page"':''}>${ic(icon)}<span>${label}</span></a>`;
+  return `<aside class="workspace-nav"><a class="workspace-brand" href="#/"><img src="./icon.svg?v=4" alt="" width="44" height="44">RALLY<span>Organizer workspace</span></a><nav aria-label="Workspace">${link('Leagues','#/','trophy')}${link('All people','#/people','user')}${link('Venues','#/locations','pin')}${link('Organizers','#/admins','users')}</nav>${context?`<nav aria-label="League tools"><div class="eyebrow">${esc(L.name)}</div>${link('Schedule settings','#/l/'+L.id+'/manage/settings','gear')}${link('Edit roster','#/l/'+L.id+'/manage/roster','users')}${link('Invite players','#/l/'+L.id+'/manage/share','qr')}${link('Joined members','#/l/'+L.id+'/manage/members','user')}${link('Score log','#/l/'+L.id+'/manage/log','ball')}</nav>`:''}<p class="workspace-foot">Desktop tools, same league.<br>Changes also appear on phones.</p></aside>`;
+}
+function desktopControls(){
+  const base='#/l/'+L.id+'/manage/';
+  const action=(name,sub,note)=>`<a class="desktop-tool" data-desktop-${sub} href="${base+sub}"><b>${name}</b><span>${note}</span></a>`;
+  const selected=L.sessions.find(s=>s.id===curWeek[L.id])||L.sessions.find(s=>s.matches.some(m=>m.scoreA==null))||L.sessions[0];
+  return `<aside class="desktop-controls" aria-label="Organizer controls"><h2>League controls</h2>${action('Schedule settings','settings',L.courts+' courts · '+L.gameMinutes+' minutes per game')}${L.scheduleNeedsRebuild?'<p class="calc">Settings changed. Open Schedule settings to rebuild when ready.</p>':''}${action('Edit roster','roster',(L.format==='scramble'?L.players:L.teams).length+' '+(L.format==='scramble'?'players':'teams'))}${action('Invite players','share','Join code '+esc(L.joinCode))}${action('Joined members','members','Manage player access')}${action('Score log','log','Review score changes')}<div class="eyebrow">${selected?esc(selected.label):'Schedule'}</div>${selected?`<button class="btn ghost" data-desktop-session-details onclick="sessionDetailsSheet('${selected.id}')">Edit session details</button><button class="btn ghost" data-desktop-attendance onclick="attendanceSheet('${selected.id}')">Attendance & responses</button><button class="btn ghost" data-desktop-lock onclick="post('leagues/${L.id}/sessions/${selected.id}/lock',{locked:${!selected.locked}}).then(()=>route()).catch(fail)">${selected.locked?'Unlock':'Lock'} player scores</button>`:''}<button class="btn ghost" data-desktop-add-week onclick="addWeek()">Add session</button><button class="btn ghost" onclick="printSchedule()">Print schedule</button><p class="muted">Click a game to edit its score. Rebuilding stays in Settings and always asks for confirmation.</p></aside>`;
+}
+function bar({title='',back:b=null,right='',big=false}){
+  return `<div class="bar">${b?`<button class="icon-btn" aria-label="Back" onclick="back('${b}')">${ic('back')}</button>`:''}
+    ${big?`<div class="big" style="flex:1">${esc(title)}</div>`:`<h1>${esc(title)}</h1>`}${right}</div>`;
+}
+function tabbar(on){
+  const t=ST.status&&ST.status.admin?[['leagues','Leagues','trophy','#/'],['people','People','user','#/people'],['locations','Venues','pin','#/locations'],['account','Admins','users','#/admins']]
+    :[['leagues','My leagues','trophy','#/'],['join','Join','qr','#/join'],['help','Help','user','#/help']];
+  return `<nav class="tabbar">${t.map(([k,l,i,h])=>`<button class="${k===on?'on':''}" onclick="go('${h}')">${ic(i)}<span>${l}</span></button>`).join('')}</nav>`;
+}
+async function route({refresh=false,background=false}={}){
+  if(!UX.guardRoute())return;
+  closeSheet(true);
+  UX.navigationBusy(true);
+  const sequence=++routeSequence,requestedHash=location.hash;
+  const h=location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
+  const loading=setTimeout(()=>{if(sequence!==routeSequence)return;const el=document.createElement('div');el.className='route-loading';el.id='route-loading';el.setAttribute('role','status');el.textContent='Loading…';document.body.append(el)},100);
+  try{
+    if(!ST.status||Date.now()-statusChecked>60000){ST.status=await api('status');statusChecked=Date.now()}
+    if(sequence!==routeSequence||requestedHash!==location.hash)return;
+    if(!ST.status.admin&&adminToken){adminToken='';localStorage.removeItem('adminToken')}
+    const A=!!ST.status.admin;
+    if(h[0]==='join'&&h[1]) return await joinView(h[1].toUpperCase());
+    if(h[0]==='join') return joinCodeView();
+    if(h[0]==='help') return helpView();
+    if(h[0]==='l') return await leagueView(h[1],h[2]||'games',h[3],refresh);
+    if(ST.status.needsSetup) return authView(true);
+    if(h[0]==='login') return authView(false);
+    if(!A) return h.length?go('#/'):welcome();
+    if(h[0]==='new') return await newView();
+    if(h[0]==='admins') return await adminsView();
+    if(h[0]==='people') return await peopleView(h[1]);
+    if(h[0]==='locations') return await (h[1]==='new'?venueFinder():locationsView());
+    return await dashboard();
+  }catch(e){if(sequence!==routeSequence||requestedHash!==location.hash)return;if(background){fail(e,()=>route({refresh:true,background:true}));return}screen(`${bar({title:'Unable to load',back:'#/'})}<div class="body"><div class="empty" role="alert"><b>Let’s try that again</b>${esc(e.message)}<div class="stack" style="margin-top:20px"><button class="btn" onclick="route({refresh:true})">Try again</button><button class="btn ghost" onclick="go('#/')">My leagues</button></div></div></div>`)}
+  finally{clearTimeout(loading);if(sequence===routeSequence){$('#route-loading')?.remove();UX.routeReady()}}
+}
+
+/* ---------- public / auth ---------- */
+let nextChecked=0;
+async function checkNextSeasons(){ // pick up leagues the organizer rolled into a new season
+  if(Date.now()-nextChecked<60000)return;nextChecked=Date.now();let added=0;
+  for(const [,m] of Object.entries(memberTokens)){try{for(const n of await api('me/next',{},m.token)){if(!memberTokens[n.leagueId]){memberTokens[n.leagueId]={token:n.token,name:n.name,role:n.role};added++}}}catch{}}
+  if(added){localStorage.memberTokens=JSON.stringify(memberTokens);toast(added>1?`${added} new seasons added`:'New season added');if(location.hash===''||location.hash==='#/')route()}}
+function welcome(){
+  checkNextSeasons();
+  const mine=Object.entries(memberTokens);
+  if(mine.length) return screen(`${bar({title:'My leagues',big:true,right:`<button class="icon-btn" onclick="go('#/login')" aria-label="Organizer">${ic('user')}</button>`})}
+    <div class="body"><div class="list">${mine.map(([id,m])=>`<button class="row" onclick="go('#/l/${id}')"><div class="main"><div class="t">${esc(m.name)}</div><div class="s">${m.role==='player'?'Player':'Spectator'}</div></div>${ic('chev','color:var(--dim)')}</button>`).join('')}</div>
+    <div style="margin-top:16px"><button class="btn ghost" onclick="go('#/join')">${ic('qr')} Join another league</button></div></div>`,{tabs:'leagues'});
+  screen(`<div class="splash"><img class="logo" src="./icon.svg?v=4" alt=""><h1>Play.<br>Score.<br><em>Climb.</em></h1>
+   <p class="muted" style="margin:0 0 28px;font-size:16px">Scan your organizer's QR code to join your league, see your games and post your scores.</p>
+   <div class="stack"><button class="btn" onclick="go('#/join')">${ic('qr')} Join a league</button><button class="btn ghost" onclick="go('#/login')">I'm an organizer</button></div></div>`);
+}
+function joinCodeView(){
+  screen(`${bar({title:'Join',big:true})}<div class="body">
+   <p class="muted" style="margin:0 4px 18px">Type the code your organizer gave you. Or open your phone’s Camera app and point it at their square QR code.</p>
+   <div class="field"><label for="code">League code</label><input id="code" placeholder="MN-K7QX" maxlength="9" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" inputmode="text" style="font:700 30px var(--num);letter-spacing:4px;text-align:center;text-transform:uppercase;height:68px"></div>
+   <div id="peek" role="status" class="muted" style="text-align:center;min-height:22px;margin:-4px 0 12px"></div>
+   <button class="btn" id="b">Continue</button>
+   <p class="muted" style="font-size:13px;margin:14px 4px 0;text-align:center">Codes aren't case sensitive, and there's no letter O or zero to mix up.</p></div>`,{tabs:'join',depth:0});
+  const inp=$('#code');let t;
+  inp.oninput=()=>{const raw=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'');inp.value=raw.length>2?raw.slice(0,2)+'-'+raw.slice(2,6):raw;
+    clearTimeout(t);$('#peek').textContent='';if(raw.length===6)t=setTimeout(async()=>{try{const j=await api('join/'+raw,{},'');if(!inp.isConnected||inp.value.replace(/[^A-Z0-9]/g,'')!==raw)return;$('#peek').innerHTML=`<span style="color:var(--ball)">✓ ${esc(j.name)}</span> · ${DIV[j.division]} ${cap(j.level)}`}catch(e){if(inp.isConnected&&inp.value.replace(/[^A-Z0-9]/g,'')===raw)$('#peek').textContent=e.status===404?'No league with that code. Check it with your organizer.':e.message}},150)};
+  inp.onkeydown=e=>{if(e.key==='Enter')$('#b').click()};
+  $('#b').onclick=()=>{const c=inp.value.replace(/[^A-Za-z0-9]/g,'').toUpperCase();c.length===6?go('#/join/'+c):($('#peek').textContent='Enter the 6 letters and numbers your organizer gave you.',inp.focus())};
+}
+function authView(setup){
+  screen(`${bar({title:'',back:setup?null:'#/'})}<div class="body" style="display:flex;flex-direction:column">
+   <div style="flex:1"></div><div class="bar" style="padding:0 4px 4px"><div class="big">${setup?'Create admin':'Organizer'}</div></div>
+   <p class="muted" style="margin:0 4px 20px">${setup?'Set up the main organizer account. You can add co-admins later.':'Log in to run your leagues.'}</p>
+   <div class="field"><label>Username</label><input id="u" autocapitalize="none" autocomplete="username"></div>
+   <div class="field"><label>Password${setup?' (6+ characters)':''}</label><input id="p" type="password" autocomplete="${setup?'new':'current'}-password"><button type="button" class="btn sm ghost" style="margin-top:8px" aria-controls="p" aria-pressed="false" onclick="const p=$('#p'),show=p.type==='password';p.type=show?'text':'password';this.textContent=show?'Hide password':'Show password';this.setAttribute('aria-pressed',String(show))">Show password</button></div>
+   <div class="err" id="e"></div><button class="btn" id="b">${setup?'Create account':'Log in'}</button></div>`,{depth:1});
+  $('#p').onkeydown=e=>{if(e.key==='Enter')$('#b').click()};
+  $('#b').onclick=async()=>{try{const r=await post(setup?'setup':'login',{username:$('#u').value,password:$('#p').value});adminToken=r.token;localStorage.adminToken=r.token;location.hash='#/';route()}catch(e){$('#e').textContent=e.message}};
+}
+
+/* ---------- admin dashboard ---------- */
+async function dashboard(){
+  const requestedHash=location.hash;const ls=await api('leagues');if(location.hash!==requestedHash)return;
+  const sub=l=>`${DIV[l.division]} · ${cap(l.level)} · ${l.format==='scramble'?l.players+' players':l.teams+' teams'}`;
+  screen(`${bar({title:'Leagues',big:true,right:`<button class="btn sm" style="background:var(--ball);color:var(--ink)" onclick="go('#/new')" aria-label="New league">${ic('plus')} New league</button>`})}
+   <div class="body dashboard-workspace">${ls.length?groups(ls).map(([sid,name,items])=>`<section class="dashboard-group"><div class="eyebrow" style="display:flex;align-items:center;justify-content:space-between">${esc(name)}${sid?`<button class="btn sm ghost" style="min-height:44px" onclick="dupSeason('${sid}','${esc(name).replace(/'/g,'&#39;')}')">${ic('copy','width:16px;height:16px')} Duplicate</button>`:''}</div><div class="list">${items.map(l=>`<button class="row" onclick="go('#/l/${l.id}')">
+     <div class="main"><div class="t">${esc(l.name)}</div><div class="s">${sub(l)} · ${l.joinCode}</div><div class="s" style="color:${l.members?'var(--ball)':'var(--dim)'}">${l.members?`${l.members} joined (${l.playersJoined} player${l.playersJoined==1?'':'s'})`:'Nobody joined yet'}</div>${l.disputed?`<div class="s"><b class="disp">${l.disputed} disputed score${l.disputed>1?'s':''}</b></div>`:''}</div>
+     <span class="pill">${l.sessions?l.sessions+' wk':'Draft'}</span>${ic('chev','color:var(--dim)')}</button>`).join('')}</div></section>`).join('')
+     :`<div class="empty"><b>No leagues yet</b>Tap + to set up your first league or event.<div style="margin-top:20px"><button class="btn" onclick="go('#/new')">New league</button></div></div>`}</div>`,{tabs:'leagues'});
+}
+
+function groups(ls){const g=new Map();for(const l of ls){const k=l.seasonId||'solo-'+l.id;if(!g.has(k))g.set(k,[l.seasonId,l.seasonName||l.name,[]]);g.get(k)[2].push(l)}return [...g.values()]}
+function dupSeason(sid,name){openSheet(`<h2>Duplicate league</h2><p class="muted">Every division is copied with the same teams and settings, new join codes and a fresh schedule, so you play the same people in a new order.</p>
+  <div class="field"><label>Name</label><input id="dn" value="${name} (next)"></div><div class="field"><label>Start date</label><input id="dd" type="date"></div>
+  <div class="eyebrow">Rosters</div>${opts('dk',[['1','Keep players'],['0','Empty teams']],'1')}<div style="height:16px"></div><button class="btn" id="dgo">Duplicate</button>`);bindOpts();
+  $('#dgo').onclick=()=>post('seasons/'+sid+'/duplicate',{name:$('#dn').value,startDate:$('#dd').value||undefined,keepRoster:optVal('dk')==='1'}).then(()=>{closeSheet();toast('League duplicated');route()}).catch(fail)}
+/* ---------- create league ---------- */
+const opts=(id,list,val)=>`<div class="opts" id="${id}" data-v="${val}">${list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${v===val}" class="${v===val?'on':''}">${l}</button>`).join('')}</div>`;
+const optVal=id=>$('#'+id).dataset.v;
+function bindOpts(cb){document.querySelectorAll('.opts[data-v]').forEach(o=>o.onclick=e=>{const b=e.target.closest('button');if(!b)return;o.dataset.v=b.dataset.v;o.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b))});cb&&cb()})}
+const stepper=(id,val,min=0,ph='')=>`<div class="stepper"><button type="button" onclick="step('${id}',-1,${min})">−</button><input id="${id}" type="number" inputmode="numeric" value="${val??''}" placeholder="${ph}"><button type="button" onclick="step('${id}',1,${min})">+</button></div>`;
+function step(id,d,min){const e=$('#'+id);e.value=Math.max(min,(parseInt(e.value)||0)+d);e.dispatchEvent(new Event('input',{bubbles:true}))}
+function setOpt(id,v){const o=$('#'+id);if(!o)return;o.dataset.v=v;o.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x.dataset.v===String(v));x.setAttribute('aria-pressed',String(x.dataset.v===String(v)))})}
+
+async function newView(){
+  const requestedHash=location.hash;const locs=await api('locations');if(location.hash!==requestedHash)return;
+  screen(`${bar({title:'New league',back:'#/'})}<div class="body">
+   <div class="auto" id="sugg"></div>
+   <div class="field"><label>League name</label><input id="name" placeholder="Fall League 2027"></div>
+   <div class="field"><label>Venue</label><select id="locationId"><option value="">No venue</option>${locs.map(l=>`<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select></div>
+   <div class="eyebrow">Divisions in this league</div>
+   <p class="muted" style="margin:-4px 4px 8px;font-size:13px">Tap every group that's playing. Each gets its own join code and QR, and everyone stays in the same league.</p>
+   <div class="divgrid" id="divs"><span></span><b>Beginner</b><b>Intermediate</b><b>Advanced</b>
+    ${['womens','mens','mixed'].map(d=>`<b>${DIV[d]}</b>${['beginner','intermediate','advanced'].map(lv=>`<button type="button" data-d="${d}" data-l="${lv}" aria-label="${DIV[d]} ${lv}">${ic('plus','width:18px;height:18px')}</button>`).join('')}`).join('')}</div>
+   <div class="muted" id="divsum" style="margin:8px 4px 0;font-size:13px"></div>
+   <div class="eyebrow">Format</div>${opts('format',[['teams','Fixed teams'],['scramble','Scramble']],'teams')}
+   <div class="eyebrow">Games</div>
+   <div class="two"><div class="field"><label id="cntL">Teams</label>${stepper('count',4,2)}</div><div class="field"><label>Courts</label>${stepper('courts',2,1)}</div></div>
+   <div class="two"><div class="field" id="meetW"><label>Play each team</label>${stepper('meetings',1,1)}</div><div class="field"><label id="gpsL">Games / session</label>${stepper('gamesPerSession','',0,'Auto')}</div></div>
+   <div class="calc" id="calc"></div>
+   <div class="eyebrow">When</div>
+   <div class="two"><div class="field"><label>Sessions (weeks or days)</label>${stepper('numSessions',1,1)}</div><div class="field"><label>Days apart</label>${stepper('sessionIntervalDays',7,0)}</div></div>
+   <div class="two"><div class="field"><label>Start date</label><input id="startDate" type="date"></div><div class="field"><label>Start time</label><input id="startTime" type="time" value="18:00"></div></div>
+   <div class="field"><label>Minutes per game</label>${stepper('gameMinutes',20,5)}</div>
+   <div id="namesW"><div class="eyebrow" id="namesL">Team names</div>
+   <div class="field"><textarea id="names" rows="4" placeholder="One per line (optional). Players can also join by QR."></textarea></div></div>
+   <div class="err" id="e"></div><button class="btn" id="create">Create league</button></div>`,{depth:1});
+  const v=k=>$('#'+k).value;
+  const calc=()=>{
+    const sc=optVal('format')==='scramble',n=+v('count')||0,c=+v('courts')||1,mins=+v('gameMinutes')||20,ns=+v('numSessions')||1;
+    $('#cntL').textContent=sc?'Players':'Teams';$('#meetW').style.visibility=sc?'hidden':'';$('#gpsL').textContent=sc?'Rounds / session':'Games / session';$('#namesL').textContent=sc?'Player names':'Team names';
+    const hrs=r=>Math.round(r*mins/6)/10;
+    if(sc){const r=+v('gamesPerSession')||7,per=Math.min(c,Math.floor(n/4));
+      $('#calc').innerHTML=`<b>${r} rounds</b>, ${per} court${per==1?'':'s'} in play, ${Math.max(0,n-per*4)} sitting each round. About <b>${hrs(r)} hrs</b> per session, ${ns} session${ns==1?'':'s'}.`;return}
+    const full=n*(n-1)/2,g=+v('gamesPerSession')||full*(+v('meetings')||1),slots=Math.ceil(g/Math.max(1,Math.min(c,Math.floor(n/2))));
+    $('#calc').innerHTML=`<b>${g} games</b> per session on ${c} court${c==1?'':'s'} (full round robin is ${full}). About <b>${hrs(slots)} hrs</b>, each team plays about ${Math.round(g*2/n*10)/10}. ${ns} session${ns==1?'':'s'}.`;
+  };
+  app.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));bindOpts(calc);
+  const picked=()=>[...app.querySelectorAll('#divs button.on')].map(b=>({division:b.dataset.d,level:b.dataset.l}));
+  const sumDivs=()=>{const p=picked();$('#divsum').textContent=p.length?`${p.length} division${p.length==1?'':'s'}: ${p.map(x=>DIV[x.division]+' '+cap(x.level)).join(', ')}`:'Pick at least one';
+    $('#namesW').style.display=p.length>1?'none':'';$('#create').textContent=p.length>1?`Create league with ${p.length} divisions`:'Create league'};
+  app.querySelectorAll('#divs button').forEach(b=>b.onclick=()=>{b.classList.toggle('on');b.innerHTML=b.classList.contains('on')?ic('check','width:18px;height:18px'):ic('plus','width:18px;height:18px');sumDivs()});
+  let suggestionSequence=0;
+  const applySugg=async()=>{
+    const sequence=++suggestionSequence;
+    let result;try{result=await api('suggest?locationId='+v('locationId'))}catch(e){if(location.hash===requestedHash&&sequence===suggestionSequence)$('#sugg').textContent='Suggestions unavailable. You can still set up your league below.';return}
+    if(location.hash!==requestedHash||sequence!==suggestionSequence)return;
+    const{suggestion:s,basedOn}=result;
+    ['courts','meetings','gamesPerSession','gameMinutes','numSessions','sessionIntervalDays','startTime'].forEach(k=>{if(s[k]!=null)$('#'+k).value=s[k]});
+    if(s.format)setOpt('format',s.format);if(s.teamCount)$('#count').value=s.teamCount;
+    if(!app.querySelector('#divs button.on')){const b=app.querySelector(`#divs button[data-d="${s.division||'mixed'}"][data-l="${s.level||'intermediate'}"]`);b&&b.click()}
+    $('#sugg').innerHTML=basedOn?`${ic('spark','width:16px;height:16px')} Filled in from your last ${basedOn} event${basedOn==1?'':'s'}${v('locationId')?' here':''}`:'';calc();
+  };
+  $('#locationId').onchange=applySugg;await applySugg();if(location.hash!==requestedHash)return;
+  $('#create').onclick=async()=>{
+    const b={};['name','courts','meetings','gamesPerSession','gameMinutes','numSessions','sessionIntervalDays','startDate','startTime','locationId'].forEach(k=>b[k]=v(k));
+    b.format=optVal('format');const divs=picked();if(!divs.length)return $('#e').textContent='Pick at least one division';
+    const one=divs.length===1,list=one?v('names').split('\n').map(s=>s.trim()).filter(Boolean):[],sc=b.format==='scramble';
+    while(!sc&&list.length<+v('count'))list.push(`Team ${list.length+1}`);
+    b.seasonName=b.name||'League';b.divisions=divs.map(d=>({...d,name:one&&b.name?b.name:undefined,[sc?'playerNames':'teamNames']:list}));delete b.name;
+    const btn=$('#create');btn.disabled=true;btn.textContent='Creating league…';
+    try{const r=await post('seasons',b);location.replace(one?'#/l/'+r.ids[0]+'/games':'#/')}catch(e){$('#e').textContent=e.message;btn.disabled=false;sumDivs()}
+  };
+}
+
+/* ---------- league ---------- */
+let curWeek={};
+async function leagueView(id,tab,sub,refresh=false){
+  const requestedHash=location.hash;
+  const restoreTabFocus=!!document.activeElement?.closest('.league-nav');
+  let tok=adminToken||(memberTokens[id]||{}).token;
+  if(!tok){for(const [,m] of Object.entries(memberTokens)){try{await api('leagues/'+id,{},m.token);tok=m.token;break}catch{}}}
+  if(!tok) return screen(`${bar({title:'',back:'#/'})}<div class="body"><div class="empty"><b>Join first</b>Enter the code your organizer gave you, or scan their square camera code.<div style="margin-top:20px"><button class="btn" onclick="go('#/join')">Enter league code</button></div></div></div>`,{depth:1});
+  const [data,participants]=await Promise.all([leagueRead('leagues/'+id,tok,refresh),tab==='people'?leagueRead('leagues/'+id+'/participants',tok,refresh):Promise.resolve(null)]);
+  if(requestedHash!==location.hash)return;
+  L=data;leagueToken=tok;
+  const admin=L.me.role==='admin';
+  if(sub&&admin) return manageSub(sub);
+  if(tab==='people')L.participants=participants;
+  const segs=[['games','Games'],['people','People'],['standings','Standings'],['bracket','Playoffs'],...(admin?[['manage','Manage']]:[])];
+  if(!segs.some(([key])=>key===tab))tab='games';
+  const total=L.sessions.reduce((a,s)=>a+s.matches.length,0),done=L.sessions.reduce((a,s)=>a+s.matches.filter(m=>m.scoreA!=null).length,0);
+  const hero=(L.location?`<div class="calc" style="margin-bottom:8px"><b>${esc(L.location.name)}</b>${L.location.address?' · '+esc(L.location.address):''} <a target="_blank" rel="noopener" href="https://maps.apple.com/?q=${encodeURIComponent(L.location.name)}&amp;${L.location.lat!=null?'ll='+L.location.lat+','+L.location.lon:'address='+encodeURIComponent(L.location.address||L.location.name)}">Directions ↗</a></div>`:'')+(L.me.visiting?`<div class="calc" style="margin-bottom:8px">You're looking at another division in ${esc(L.seasonName)}. <a href="#/l/${L.me.homeId}">Back to my division</a></div>`:'')+`<div class="hero">${L.seasonName?`<div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.8;margin-bottom:8px">${esc(L.seasonName)}</div>`:''}<div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill hi">${DIV[L.division]}</span><span class="pill">${cap(L.level)}</span>${L.format==='scramble'?'<span class="pill">Scramble</span>':''}</div>
+    <div class="nm">${esc(L.name)}</div>
+    <div class="meta"><div><b>${(L.format==='scramble'?L.players:L.teams).length}</b>${L.format==='scramble'?'Players':'Teams'}</div><div><b>${L.courts}</b>Courts</div><div><b>${L.sessions.length||L.numSessions}</b>${L.numSessions>1?'Weeks':'Session'}</div><div><b>${done}<span style="color:var(--dim)">/${total}</span></b>Scored</div></div>
+    ${!admin?`<div class="muted" style="margin-top:12px;font-size:13px">${esc(L.me.name)} · ${L.me.role==='player'?'You can post scores for your games':'Spectator, view only'}</div>`:''}</div>`+meCard(admin);
+  const content={games:gamesTab,standings:standingsTab,bracket:bracketTab,people:participantsTab,manage:manageTab}[tab]||gamesTab;
+  screen(`${bar({title:admin?'Organizer':(L.location?L.location.name:''),back:'#/',right:admin?`<span class="pill hi" style="margin-right:4px">Admin</span><button class="icon-btn" onclick="go('#/l/${id}/manage/share')" aria-label="Share">${ic('qr')}</button>`:`<span class="pill">${L.me.role==='player'?'Player':'Spectator'}</span>${!L.me.visiting?'<button class="btn sm ghost" data-my-membership onclick="membershipSheet()">My details</button>':''}`})}
+    ${(L.siblings||[]).length>1?`<div class="divsw">${L.siblings.map(x=>`<button class="${x.id===L.id?'on':''}" onclick="location.replace('#/l/${x.id}/${tab}')">${DIV[x.division]} ${cap(x.level)}</button>`).join('')}</div>`:''}
+    <div class="seg league-nav ${admin?'organizer-nav':''}" role="tablist" aria-label="League sections">${segs.map(([k,l])=>`<button id="league-tab-${k}" role="tab" aria-controls="league-panel" aria-selected="${k===tab}" tabindex="${k===tab?'0':'-1'}" class="${k===tab?'on':''}" onclick="location.replace('#/l/${id}/${k}')">${l}</button>`).join('')}</div>
+    <div class="body" id="league-panel" role="tabpanel" tabindex="0" aria-labelledby="league-tab-${tab}">${admin?'<div class="organizer-workspace"><main class="game-workspace">':''}${tab==='games'?hero:''}${content(admin)}${admin?'</main>'+desktopControls()+'</div>':''}</div>`,{depth:1});
+  const tabs=[...app.querySelectorAll('.league-nav [role="tab"]')];
+  tabs.forEach((button,i)=>button.onkeydown=e=>{let next;if(e.key==='ArrowRight')next=(i+1)%tabs.length;else if(e.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();tabs.forEach((t,j)=>t.tabIndex=j===next?0:-1);tabs[next].focus()});
+  if(restoreTabFocus)app.querySelector('.league-nav [aria-selected="true"]')?.focus({preventScroll:true});
+  if(tab==='games'){const el=app.querySelector('.wk.on');el&&el.scrollIntoView({inline:'center',block:'nearest'})}
+}
+const lockTxt=h=>h%168===0?(h/168)+' week'+(h>168?'s':''):h%24===0?(h/24)+' day'+(h>24?'s':''):h+' hour'+(h>1?'s':'');
+const nm=i=>esc(L.nameOf[i]||'TBD');
+function meCard(admin){
+  if(admin||L.me.visiting) return '';
+  if(L.me.role!=='player'||!L.me.entityId) return `<div class="calc" style="margin-top:10px">${ic('user','width:16px;height:16px;vertical-align:-3px')} You're watching as a spectator. Scores and standings update live, but only players and organizers can post scores.</div>`;
+  const row=L.standings.find(r=>r.id===L.me.entityId),rank=L.standings.indexOf(row)+1;
+  const mineAll=L.sessions.flatMap(s=>s.matches).filter(mineM),left=mineAll.filter(m=>m.scoreA==null).length;
+  if(!row) return '';
+  return `<div class="leader" style="margin-top:10px"><div><div class="lbl">${nm(L.me.entityId)}</div><div class="v"><span style="color:var(--win)">${row.wins}</span><span style="color:var(--dim)">-</span><span style="color:var(--loss)">${row.losses}</span></div><div class="n muted">Rank #${rank} of ${L.standings.length}</div></div>
+    <div><div class="lbl">Points</div><div class="v">${row.pf}</div><div class="n muted">${left} game${left==1?'':'s'} left</div></div></div>`;
+}
+const mineM=m=>L.me.entityId&&[...m.a,...m.b].includes(L.me.entityId);
+const canScore=m=>L.me.role==='admin'||(L.me.role==='player'&&mineM(m));
+const lockIc='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px;margin-right:4px" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
+const byLine=m=>m.enteredBy&&m.scoreA!=null?`<div class="sb-by">${m.enteredRole==='admin'?'Organizer':'Posted by'} ${esc(m.enteredBy)} · ${ago(m.enteredAt)}${m.edits>1?` · edited ${m.edits-1}×`:''}</div>`:'';
+function scoreboard(m,label){
+  const has=m.scoreA!=null&&m.scoreB!=null,wa=has&&m.scoreA>m.scoreB,wb=has&&m.scoreB>m.scoreA;
+  const side=(ids,sc,w,l)=>`<div class="sb-side ${w?'win':l?'lose':''}">${has?`<span class="res">${w?'W':l?'L':'T'}</span>`:''}<div class="who">${ids}</div><div class="digits ${has?'':'nil'}">${has?sc:'–'}</div></div>`;
+  const ok=canScore(m)&&(L.me.role==='admin'||!m.locked);
+  return `<button class="sb ${mineM(m)?'mine':''} ${m.disputed?'dispute':''}" ${ok?`onclick="openScore('${m.id}')"`:'disabled style="opacity:1"'}>
+    <div class="sb-top"><span>${label}</span><span class="${ok&&!has?'live':''}">${m.disputed&&has?'<b class="disp">Disputed</b>':has?`${m.locked?lockIc:''}Final`:m.locked?`${lockIc}Locked`:ok?'Tap to score':'Upcoming'}</span></div>
+    ${side(m.a.map(nm).join(' / '),m.scoreA,wa,wb)}<div class="sb-div"></div>${side(m.b.map(nm).join(' / '),m.scoreB,wb,wa)}${byLine(m)}</button>`;
+}
+function printSchedule(){
+  const root=document.createElement('div');root.id='printout';
+  root.innerHTML=`<h1>${esc(L.seasonName||L.name)}</h1><h2>${L.seasonName?esc(L.name):''}</h2><p>${L.location?esc(L.location.name)+' · '+esc(L.location.address):''}</p>`+L.sessions.map(s=>`<h2>${esc(s.label)} · ${fmtDate(s.date)}</h2><table><thead><tr><th>Time</th><th>Court</th><th>Match</th><th>Score</th></tr></thead><tbody>${s.matches.map(m=>`<tr><td>${fmtTime(m.time)}</td><td>${m.court}</td><td>${m.a.map(nm).join(' / ')} vs ${m.b.map(nm).join(' / ')}</td><td>${m.scoreA==null?'___ – ___':m.scoreA+' – '+m.scoreB}</td></tr>`).join('')}</tbody></table>`).join('');
+  document.body.appendChild(root);window.print();root.remove();
+}
+function helpView(){screen(`${bar({title:'Help & privacy',back:'#/'})}<div class="body help">
+<h2>Organizing a league</h2><ol><li>Save your venue, then create a league and select its divisions.</li><li>Add teams or scramble players. Generate the schedule and check courts, dates and times before inviting anyone.</li><li>Share each division's QR code. People shows everyone who joined.</li><li>Check scores after play. Orange games need your review. Save the correct result to settle a dispute, then lock the week.</li><li>When league play ends, seed playoffs. Copy the season with rosters kept to bring returning players along.</li></ol>
+<h2>Playing or watching</h2><ol><li>Scan your division's QR code, enter your name and pick your team or yourself.</li><li>Tap your game to enter both scores. Check which team is on each side before saving.</li><li>You can correct your score until it locks. After that, ask an organizer.</li></ol>
+<p>Keep using the same browser or Home Screen app. Your access is saved on this device. If you clear browser data or change phones, ask for the join code again.</p>
+<h2>Privacy</h2><p>Rally stores names, teams, scores and who submitted changes. League participants can see names and results. League participants can see the basic roster and optional photos. Only organizers can see the full member-management list and score history. No email address, phone number or payment details are required.</p><p>Nearby venue search asks for your location. It is sent to the server and map providers to find places, not stored in your member profile. Saved venues retain their coordinates. Map searches use OpenStreetMap-based services. Coverage is not guaranteed, so confirm addresses and court availability.</p>
+<h2>Need a hand?</h2><p>Contact your league organizer for score corrections or access. An organizer who loses their password must contact the person hosting Rally to reset it.</p></div>`,{depth:1})}
+const RSVP_LABEL={'going':'Going','not-going':'Not going','unsure':'Unsure','waitlisted':'Waitlisted'};
+function sessionPanel(s,admin){
+  const a=s.attendance||{counts:{},registered:0},c=a.counts,playing=L.me.role==='player'&&!L.me.visiting;
+  const full=s.capacity&&c.going>=s.capacity,waiting=a.mine==='waitlisted';
+  return `<section class="session-panel" aria-label="Session details and attendance" data-session="${s.id}">
+    ${s.announcement?`<div class="session-pin" role="status"><b>Organizer update</b><p>${esc(s.announcement.text)}</p><small>${esc(s.announcement.by)} · ${ago(s.announcement.at)}</small></div>`:''}
+    <h2>${esc(s.label)}${s.date?' · '+esc(fmtDate(s.date)):''}</h2>
+    <div class="session-meta">${esc(fmtTime(s.matches[0]?.time||L.startTime))}${L.timezone?' · '+esc(L.timezone):' · Venue timezone not set'}${L.location?'<br>'+esc(L.location.name):''}</div>
+    ${playing?`<div class="rsvp-options" role="group" aria-label="My response for ${esc(s.label)}">${[['going',waiting?'Waitlisted #'+a.position:full&&a.mine!=='going'?'Join waitlist':'Going'],['not-going','Not going'],['unsure','Unsure']].map(([v,label])=>`<button data-rsvp="${v}" aria-pressed="${a.mine===v||(v==='going'&&waiting)}" onclick="saveRsvp('${s.id}','${v}',this)">${esc(label)}</button>`).join('')}</div><p class="session-meta" aria-live="polite" style="margin:8px 0 0">${waiting?'You are on the waitlist. An organizer must confirm your place.':a.mine?'Your response: '+RSVP_LABEL[a.mine]:'Are you playing this week? Your response does not change the schedule.'}</p>`:''}
+    <div class="session-actions"><button onclick="attendanceSheet('${s.id}')" data-attendance>${c.going||0}${s.capacity?'/'+s.capacity:''} going${c.waitlisted?' · '+c.waitlisted+' waiting':''} · View responses</button></div>
+    <details><summary>Details &amp; calendar</summary>
+      <p class="session-notes">${s.notes?esc(s.notes):'No arrival instructions added yet.'}</p>
+      ${L.location?.address?`<p class="session-meta">${esc(L.location.address)}</p>`:''}
+      <p class="session-meta">${c['not-going']||0} not going · ${c.unsure||0} unsure · ${c.unanswered||0} unanswered among ${a.registered} joined player${a.registered===1?'':'s'}.${s.capacity?' Capacity counts individual players, not teams.':' No attendance cap.'}</p>
+      <div class="session-actions"><button onclick="downloadCalendar('${s.id}')" data-calendar="session">Add session to calendar</button>${L.sessions.length>1?'<button onclick="downloadCalendar()" data-calendar="season">Add season to calendar</button>':''}${admin?`<button onclick="sessionDetailsSheet('${s.id}')" data-edit-session>Edit session details</button>`:''}</div>
+      <p class="session-meta">Calendar downloads are snapshots, not automatic subscriptions.${!L.timezone?' The organizer needs to confirm the venue timezone first.':''}</p>
+    </details><div class="err" id="session-error" role="alert"></div>
+  </section>`;
+}
+async function refreshSessionView(){const y=app.querySelector('.body')?.scrollTop||0;await route();const body=app.querySelector('.body');if(body)body.scrollTop=y}
+async function saveRsvp(sid,status,button){
+  const panel=button.closest('.session-panel');panel.querySelectorAll('[data-rsvp]').forEach(b=>b.disabled=true);
+  try{const r=await api(`leagues/${L.id}/sessions/${sid}/rsvp`,{method:'PUT',body:{status}},leagueToken);await refreshSessionView();toast(r.mine==='waitlisted'?'Added to waitlist #'+r.position:'Response saved')}
+  catch(e){const el=$('#session-error');if(el)el.textContent=e.message;panel.querySelectorAll('[data-rsvp]').forEach(b=>b.disabled=false)}
+}
+async function attendanceSheet(sid){
+  const lid=L.id,tok=leagueToken,admin=L.me.role==='admin';
+  openSheet('<h2>Responses</h2><p role="status">Loading players…</p>');
+  try{const r=await api(`leagues/${lid}/sessions/${sid}/attendance`,{},tok);if(!$('#sheetwrap')||L.id!==lid)return;
+    const s=L.sessions.find(x=>x.id===sid);
+    openSheet(`<h2>${esc(s.label)} responses</h2><p class="session-meta">${r.counts.going} going · ${r.counts.waitlisted} waiting · ${r.counts.unanswered} unanswered. Joined players only.</p>
+      ${r.counts.waitlisted?'<p class="session-meta">Waitlisted players are not confirmed. Organizers mark them going after agreeing on an available place. No automatic notifications are sent.</p>':''}
+      <div id="attendance-list">${r.people.length?r.people.map(m=>`<div class="attendance-person" data-member="${m.id}">${avatarHtml(m)}<div class="main"><strong>${m.position?'#'+m.position+' · ':''}${esc(m.name)}</strong><div class="session-meta">${esc(m.entityName||'Player')} · ${RSVP_LABEL[m.status]||'No response'}</div>${admin&&m.by?`<div class="session-meta">Updated by ${esc(m.by)} · ${ago(m.at)}</div>`:''}${admin?`<label class="session-meta" for="response-${m.id}">Organizer correction</label><select id="response-${m.id}" data-current="${m.status||''}" aria-label="Response for ${esc(m.name)}" onchange="adminRsvp('${sid}','${m.id}',this.value,this)"><option value="" disabled ${!m.status?'selected':''}>No response</option>${m.status==='waitlisted'?'<option value="waitlisted" selected disabled>Waitlisted</option>':''}${Object.entries(RSVP_LABEL).filter(([v])=>v!=='waitlisted'&&!(m.status==='waitlisted'&&v==='going')).map(([v,label])=>`<option value="${v}" ${m.status===v?'selected':''}>${label}</option>`).join('')}</select>${m.status==='waitlisted'?`<div class="session-actions"><button data-promote onclick="promoteWaiter('${sid}','${m.id}',this)">Confirm place</button></div>`:''}`:''}</div></div>`).join(''):'<p class="session-meta">No players have joined yet. Invite your roster with the division QR code.</p>'}</div><div class="err" id="attendance-error" role="alert"></div><button class="btn ghost" onclick="closeSheet()" style="margin-top:14px">Done</button>`)
+  }catch(e){if($('#sheetwrap'))openSheet(`<h2>Responses unavailable</h2><p>${esc(e.message)}</p><button class="btn" onclick="attendanceSheet('${sid}')">Try again</button>`)}
+}
+async function adminRsvp(sid,mid,status,control,promote=false){
+  control.disabled=true;
+  try{await api(`leagues/${L.id}/sessions/${sid}/${promote?'promote':'rsvp'}`,{method:'PUT',body:{memberId:mid,status}},leagueToken);await route();await attendanceSheet(sid);toast(promote?'Player confirmed':'Response corrected')}
+  catch(e){const el=$('#attendance-error');if(el)el.textContent=e.message;if(control.tagName==='SELECT')control.value=control.dataset.current||'';control.disabled=false}
+}
+function promoteWaiter(sid,mid,button){if(confirm('Confirm this player has accepted the available place? This does not send them a notification.'))adminRsvp(sid,mid,'going',button,true)}
+function sessionDetailsSheet(sid){
+  const s=L.sessions.find(x=>x.id===sid),pin=s.announcement||{};
+  let zones=Intl.supportedValuesOf?Intl.supportedValuesOf('timeZone'):['America/New_York','America/Chicago','America/Denver','America/Los_Angeles','Europe/London','Asia/Singapore','UTC'];
+  const guess=Intl.DateTimeFormat().resolvedOptions().timeZone;zones=[...new Set(['UTC',L.timezone,guess,...zones].filter(Boolean))];
+  openSheet(`<h2>Session details</h2><p class="session-meta">${esc(s.label)} · Updates do not regenerate games or alter scores.</p>
+    <div class="field"><label for="session-notes">Arrival instructions</label><textarea id="session-notes" rows="3" maxlength="1500" placeholder="Entrance, parking, what to bring">${esc(s.notes||'')}</textarea></div>
+    <div class="field"><label for="session-timezone">Venue timezone (all weeks)</label><select id="session-timezone"><option value="">Confirm the venue timezone</option>${zones.map(z=>`<option value="${esc(z)}" ${L.timezone===z?'selected':''}>${esc(z)}</option>`).join('')}</select></div>
+    <div class="field"><label for="session-capacity">Player capacity (0 = no cap)</label><input id="session-capacity" type="number" min="0" max="500" step="1" inputmode="numeric" value="${s.capacity||0}"><p class="session-meta">Individual player seats, not teams. When full, Going joins a numbered waitlist. Promotion stays with the organizer and does not change the schedule.</p></div>
+    <div class="field"><label for="session-pin">Pinned organizer update</label><textarea id="session-pin" maxlength="500" rows="3" placeholder="A short update everyone should see">${esc(pin.text||'')}</textarea><p class="session-meta">Leave blank to remove. Updates appear in Rally, not as push notifications.</p></div>
+    <div class="field"><label for="session-expiry">Remove update after</label><select id="session-expiry"><option value="keep">${pin.expiresAt?'Keep current expiry':'Until manually removed'}</option><option value="none">Until manually removed</option><option value="1">1 hour</option><option value="24">24 hours</option><option value="168">7 days</option></select></div>
+    ${s.announcementHistory?.length?`<details><summary style="min-height:44px">Recent update history</summary>${s.announcementHistory.slice(-5).reverse().map(p=>`<p class="session-meta">${esc(p.text||'Update removed')}<br>${esc(p.by)} · ${ago(p.at)}</p>`).join('')}</details>`:''}
+    <div class="err" id="session-edit-error" role="alert"></div><button class="btn" id="save-session-details">Save details</button><button class="btn ghost" onclick="closeSheet()" style="margin-top:8px">Cancel</button>`);
+  $('#save-session-details').onclick=async()=>{
+    const btn=$('#save-session-details'),tz=$('#session-timezone').value,expiry=$('#session-expiry').value;
+    if(!tz)return $('#session-edit-error').textContent='Confirm the venue timezone before saving';
+    const body={notes:$('#session-notes').value,timezone:tz,capacity:Number($('#session-capacity').value),announcement:$('#session-pin').value};
+    if(expiry!=='keep')body.expiresAt=expiry==='none'?null:Date.now()+Number(expiry)*3600000;
+    btn.disabled=true;try{await api(`leagues/${L.id}/sessions/${sid}/details`,{method:'PUT',body},leagueToken);await refreshSessionView();toast('Session details saved')}catch(e){$('#session-edit-error').textContent=e.message;btn.disabled=false}
+  };
+}
+async function downloadCalendar(sid){
+  const panel=$('.session-panel'),buttons=panel?[...panel.querySelectorAll('[data-calendar]')]:[];buttons.forEach(b=>b.disabled=true);
+  try{const r=await fetch(RALLY_API+`/api/leagues/${L.id}/calendar${sid?'?session='+encodeURIComponent(sid):''}`,{headers:{Authorization:'Bearer '+leagueToken}});if(!r.ok){const e=await r.json();throw new Error(e.error||'Could not create the calendar file')}
+    const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='rally-'+(sid?'session':'season')+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);toast('Calendar file ready. Future changes need a new download.')
+  }catch(e){const el=$('#session-error');if(el)el.textContent=e.message;else toast(e.message)}finally{buttons.forEach(b=>b.disabled=false)}
+}
+
+function gamesTab(admin){
+  if(!L.sessions.length) return `<div class="empty"><b>No schedule yet</b>${admin?`Generate the round robin for ${L.numSessions} session${L.numSessions>1?'s':''}.<div style="margin-top:20px"><button class="btn" onclick="genSched()">${ic('ball')} Generate schedule</button></div>`:'Check back once the organizer posts games.'}</div>`;
+  let w=curWeek[L.id]; if(!L.sessions.find(s=>s.id===w)){const open=L.sessions.find(s=>s.matches.some(m=>m.scoreA==null));w=(open||L.sessions[0]).id}
+  const s=L.sessions.find(x=>x.id===w);
+  const chips=L.sessions.length>1?`<div class="weeks">${L.sessions.map(x=>{const d=x.matches.filter(m=>m.scoreA!=null).length;
+    return `<button class="wk ${x.id===w?'on':''}" onclick="curWeek['${L.id}']='${x.id}';route()"><b>${esc(x.label)}</b><span>${fmtDate(x.date)||x.matches.length+' games'}</span><div class="prog"><i style="width:${d/x.matches.length*100}%"></i></div></button>`}).join('')}</div>`:'';
+  const rounds={};s.matches.forEach(m=>(rounds[m.round]=rounds[m.round]||[]).push(m));
+  let mineFirst='';
+  if(!admin&&L.me.entityId){const next=s.matches.find(m=>mineM(m)&&m.scoreA==null);if(next)mineFirst=`<div class="eyebrow">Your next game</div>${scoreboard(next,`Round ${next.round} · Court ${next.court} · ${fmtTime(next.time)}`)}`}
+  const posted=s.matches.filter(m=>m.scoreA!=null).length;
+  const nDisp=s.matches.filter(m=>m.disputed).length;
+  const lockBar=(admin&&nDisp?`<div class="calc disp-note"><b>${nDisp} disputed score${nDisp>1?'s':''}</b> this week. Opponents posted different results. Tap the game, check the history, and save the right score.</div>`:'')+(admin?`<div class="lockbar"><span>${s.locked?lockIc+'<b>Week locked.</b> Only organizers can change scores.':`${posted}/${s.matches.length} scored · player scores lock ${L.lockHours?'after '+lockTxt(L.lockHours):'never'}`}</span><button onclick="post('leagues/${L.id}/sessions/${s.id}/lock',{locked:${!s.locked}}).then(()=>{toast('${s.locked?'Week unlocked':'Week locked'}');route()}).catch(fail)">${s.locked?'Unlock':'Lock week'}</button></div>`
+    :s.locked?`<div class="calc">${lockIc}This week is final. Scores can only be changed by an organizer.</div>`:'');
+  return chips+sessionPanel(s,admin)+lockBar+mineFirst+Object.entries(rounds).map(([r,ms])=>`<div class="round-h"><b>Round ${r}</b><span>${fmtTime(ms[0].time)}${s.date?' · '+fmtDate(s.date):''}</span></div>`+'<div class="court-grid">'+ms.map(m=>scoreboard(m,`Court ${m.court}`)).join('')+'</div>').join('')
+    +(admin?`<div class="eyebrow">This session</div><div class="list">
+      <button class="row" onclick="sessAct('${s.id}','duplicate')">${ic('copy')}<div class="main"><div class="t">Duplicate session</div><div class="s">Same opponents, new order</div></div></button>
+      <button class="row" onclick="sessAct('${s.id}','reshuffle')">${ic('refresh')}<div class="main"><div class="t">Reshuffle order</div><div class="s">Clears this session's scores</div></div></button>
+      <button class="row" onclick="sessDel('${s.id}')" style="color:var(--loss)">${ic('trash')}<div class="main"><div class="t">Delete session</div></div></button></div>`:'');
+}
+function standingsTab(){
+  const sc=L.format==='scramble';
+  if(!L.standings.length) return `<div class="empty"><b>No ${sc?'players':'teams'} yet</b></div>`;
+  const board=rows=>`<div class="board"><div class="board-h"><span>#</span><span>${sc?'Player':'Team'}</span><span>W-L</span><span>PF</span><span>PA</span><span>+/-</span></div>
+    ${rows.map((r,i)=>`<div class="brow ${r.id===L.me.entityId?'me':''}"><span class="rk">${i+1}</span><span class="nm">${esc(r.name)}</span>
+     <span class="wl"><span class="w">${r.wins}</span><span class="d">-</span><span class="l">${r.losses}</span></span>
+     <span class="pn">${r.pf}</span><span class="pn" style="color:var(--mu)">${r.pa}</span><span class="pn ${r.diff>0?'pos':r.diff<0?'neg':''}">${r.diff>0?'+':''}${r.diff}</span></div>`).join('')}</div>`;
+  const top=L.standings[0],pts=[...L.standings].sort((a,b)=>b.pf-a.pf)[0];
+  let h=top.played?`<div class="leader"><div><div class="lbl">Leader</div><div class="v" style="color:var(--ball)">${top.wins}-${top.losses}</div><div class="n">${esc(top.name)}</div></div>
+    <div><div class="lbl">Most points</div><div class="v">${pts.pf}</div><div class="n">${esc(pts.name)}</div></div></div>`:'';
+  h+=`<div class="eyebrow" style="margin-top:6px">${L.sessions.length>1?`Overall · ${L.sessions.length} weeks`:'Standings'}</div>${board(L.standings)}
+     <p class="muted" style="margin:10px 4px 0;font-size:12px">Ranked by wins, then point differential, then points scored.</p>`;
+  if(L.sessions.length>1) h+=L.sessions.map(s=>`<div class="eyebrow">${esc(s.label)}</div>${board(L.sessionStandings[s.id])}`).join('');
+  return h;
+}
+function bracketTab(admin){
+  const n=(L.format==='scramble'?L.players:L.teams).length;
+  let h='';
+  if(!L.bracket) return `<div class="empty"><b>No playoffs yet</b>${admin?`Seed a bracket from the cumulative standings.<div style="margin-top:20px">${stepper('bsize',Math.min(n,8),2)}<div style="height:10px"></div><button class="btn" onclick="mkBracket()">${ic('bracket')} Create bracket</button></div>`:'The organizer will seed it from the final standings.'}</div>`;
+  const R=L.bracket.rounds,f=R[R.length-1][0];
+  if(f.winner) h+=`<div class="champ"><small>Champion</small><div>${nm(f.winner.id)}</div></div><div style="height:14px"></div>`;
+  h+=`<div class="bracket">${R.map((rd,ri)=>`<div class="bcol"><h3>${ri===R.length-1?'Final':ri===R.length-2?'Semifinals':ri===R.length-3?'Quarterfinals':'Round '+(ri+1)}</h3>
+    ${rd.map(m=>{const fake={id:m.id,a:m.a?[m.a.id]:[],b:m.b?[m.b.id]:[],scoreA:m.scoreA,scoreB:m.scoreB,court:'',round:''};
+      const lbl=s=>s?`<span class="seed">${s.seed}</span>`:'';
+      if(!m.a||!m.b) return `<div class="sb"><div class="sb-top"><span>${m.a||m.b?'Bye':'Waiting'}</span></div><div class="sb-side"><div class="who">${m.a?lbl(m.a)+nm(m.a.id):m.b?lbl(m.b)+nm(m.b.id):'<span class="muted">TBD</span>'}</div></div><div style="height:6px"></div></div>`;
+      const has=m.scoreA!=null,wa=has&&m.scoreA>m.scoreB,wb=has&&m.scoreB>m.scoreA,ok=L.me.role==='admin'||(!m.locked&&L.me.role==='player'&&[m.a,m.b].some(x=>x.id===L.me.entityId||(x.players||[]).includes(L.me.entityId)));
+      const side=(s,sc,w,l)=>`<div class="sb-side ${w?'win':l?'lose':''}"><div class="who">${lbl(s)}${nm(s.id)}</div><div class="digits ${has?'':'nil'}">${has?sc:'–'}</div></div>`;
+      return `<button class="sb" ${ok?`onclick="openScore('${m.id}',true)"`:'disabled style="opacity:1"'}><div class="sb-top"><span>Match</span><span class="${ok&&!has?'live':''}">${m.disputed&&has?'<b class="disp">Disputed</b>':has?`${m.locked?lockIc:''}Final`:m.locked?lockIc+'Locked':ok?'Tap to score':''}</span></div>${side(m.a,m.scoreA,wa,wb)}<div class="sb-div"></div>${side(m.b,m.scoreB,wb,wa)}${byLine(m)}</button>`}).join('')}</div>`).join('')}</div>`;
+  if(admin) h+=`<div class="eyebrow">Bracket</div><div class="list"><button class="row" onclick="post('leagues/${L.id}/bracket/lock',{locked:${!L.bracket.locked}}).then(()=>{toast('${L.bracket.locked?'Bracket unlocked':'Bracket locked'}');route()}).catch(fail)">${ic('lock')}<div class="main"><div class="t">${L.bracket.locked?'Unlock bracket scores':'Lock bracket scores'}</div><div class="s">${L.bracket.locked?'Players can fix their own scores again':'Players can no longer change any playoff score'}</div></div></button><button class="row" onclick="if(confirm('Re-seed from current standings? Bracket scores reset.'))mkBracket(${R[0].length*2})">${ic('refresh')}<div class="main"><div class="t">Re-seed</div></div></button>
+    <button class="row" style="color:var(--loss)" onclick="if(confirm('Remove bracket?'))del('leagues/${L.id}/bracket').then(route)">${ic('trash')}<div class="main"><div class="t">Remove bracket</div></div></button></div>`;
+  return h;
+}
+const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?Math.floor(s/60)+'m ago':s<86400?Math.floor(s/3600)+'h ago':new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const initials=n=>String(n).trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const avatarHtml=(m,cls='')=>`<span class="avatar av-${['blue','teal','purple','orange'].includes(m.avatar)?m.avatar:'blue'} ${cls}">${m.photo&&/^data:image\/(jpeg|png|webp);base64,/.test(m.photo)?`<img src="${esc(m.photo)}" alt="" loading="lazy">`:esc(initials(m.name))}</span>`;
+function participantsTab(admin){
+  const ps=L.participants||[],me=L.me,sc=L.format==='scramble';
+  const person=(m,status)=>`<div class="person">${avatarHtml(m)}<div class="person-name">${esc(m.name)}</div><span class="person-status ${status==='Joined'?'joined':''}">${status}</span></div>`;
+  const section=(name,items,i)=>`<section class="team-group"><div class="team-head"><span class="team-dot dot-${i%4}"></span><h2>${esc(name)}</h2><span>${items.length}</span></div>${items.length?`<div class="people-grid">${items.join('')}</div>`:`<p class="muted" style="font-size:13px;margin:0">No players listed yet</p>`}</section>`;
+  const groups=[];
+  if(sc){groups.push(section('Players',L.players.map(e=>{const m=ps.find(x=>x.entityId===e.id&&x.role==='player');return person(m||e,m?'Joined':'Not joined')}),0))}
+  else L.teams.forEach((t,i)=>{const joined=ps.filter(x=>x.entityId===t.id&&x.role==='player');const listed=(t.players||[]).filter(n=>!joined.some(m=>m.name.toLowerCase()===n.toLowerCase()));
+    groups.push(section(t.name,[...joined.map(m=>person(m,'Joined')),...listed.map(name=>person({name},'Not joined'))],i))});
+  const watching=ps.filter(x=>x.role==='spectator');if(watching.length)groups.push(section('Watching',watching.map(m=>person(m,'Spectator')),3));
+  return `<div class="people-heading"><div><h1>On the roster</h1><p>${ps.filter(x=>x.role==='player').length} player${ps.filter(x=>x.role==='player').length===1?'':'s'} joined · ${watching.length} watching</p></div>${!admin&&!me.visiting?`<button class="profile-edit" onclick="profileSheet()" aria-label="Edit my profile photo">${avatarHtml(me)}<span>Edit photo</span></button>`:''}</div>
+    ${groups.join('')||`<div class="empty"><b>The roster is empty</b>${admin?'Add teams and players in Manage to get started.':'Your organizer will add the roster soon.'}</div>`}
+    <p class="muted" style="font-size:13px;margin:16px 4px">Joined means this player has connected to the division in Rally. Photos are optional and visible to league participants.</p>`;
+}
+function profileSheet(){
+  const me=L.me;let photo=me.photo||null,color=me.avatar||'blue';
+  openSheet(`<h2>Your profile photo</h2><p class="muted">Show teammates who's playing. A photo is optional.</p><div class="photo-preview" id="photo-preview">${avatarHtml(me)}</div>
+    <label class="btn ghost" style="display:flex;justify-content:center;cursor:pointer;margin:12px 0">Choose photo<input id="photo-file" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+    <div class="eyebrow">Or use your initials</div><div class="avatar-choices">${['blue','teal','purple','orange'].map(c=>`<button class="avatar av-${c}" data-color="${c}" aria-label="Use ${c} initials">${esc(initials(me.name))}</button>`).join('')}</div>
+    <div class="err" id="photo-error" role="alert"></div><button class="btn" id="photo-save">Save photo</button>`);
+  const preview=()=>{$('#photo-preview').innerHTML=avatarHtml({...me,photo,avatar:color})};
+  document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{photo=null;color=b.dataset.color;preview()});
+  $('#photo-file').onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    if(f.size>12*1024*1024)return $('#photo-error').textContent='Choose a photo smaller than 12 MB';
+    try{const url=URL.createObjectURL(f),img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url});URL.revokeObjectURL(url);
+      const c=document.createElement('canvas');c.width=c.height=192;const ctx=c.getContext('2d'),side=Math.min(img.naturalWidth,img.naturalHeight);ctx.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,192,192);photo=c.toDataURL('image/jpeg',.85);$('#photo-error').textContent='';preview()
+    }catch{$('#photo-error').textContent='Could not read this photo. Try a JPEG or PNG.'}};
+  $('#photo-save').onclick=async()=>{const btn=$('#photo-save');btn.disabled=true;try{await api('leagues/'+L.id+'/profile',{method:'PUT',body:{photo,avatar:color}},memberTokens[L.id].token);closeSheet();toast('Profile updated');route()}catch(e){$('#photo-error').textContent=e.message;btn.disabled=false}};
+}
+function membershipSheet(){
+  const me=L.me,sc=L.format==='scramble',entities=sc?L.players:L.teams;
+  if(me.visiting||me.role==='admin')return;
+  openSheet(`<h2>My league details</h2><p class="muted">${esc(me.name)} · ${esc(L.name)}</p>
+    <p class="muted">Correct how you joined without joining again. This keeps your profile and does not change the schedule or past scores.</p>
+    <div class="field"><label>How are you taking part?</label>${opts('my-role',[['player','Player'],['spectator','Spectator']],me.role)}</div>
+    <p id="my-role-help" class="muted"></p>
+    <div class="field" id="my-entity-field"><label for="my-entity">${sc?'Your name on the playing roster':'Your team'}</label><select id="my-entity"><option value="">Choose ${sc?'your name':'your team'}</option>${entities.map(e=>`<option value="${e.id}" ${e.id===me.entityId?'selected':''}>${esc(e.name)}</option>`).join('')}</select><p class="muted">${sc?'Choose only yourself, not another player.':'Choose the team you actually play for.'} If it is missing, ask your organizer to add it to the roster.</p></div>
+    <div class="err" id="membership-error"></div><div class="stack"><button class="btn" id="save-membership">Save my details</button><button class="btn ghost" onclick="closeSheet()">Cancel</button></div>`);
+  const update=()=>{const playing=optVal('my-role')==='player';$('#my-entity-field').hidden=!playing;$('#my-role-help').textContent=playing?'Players can enter scores only for their own games. Your attendance responses stay with you.':'Spectators can watch but cannot enter scores or take player places. Switching to Spectator clears your attendance responses, not your posted scores.'};
+  bindOpts(update);update();UX.markClean(document.querySelector('.sheet'));
+  $('#save-membership').onclick=async()=>{
+    const role=optVal('my-role'),entityId=role==='player'?$('#my-entity').value:null,btn=$('#save-membership');
+    if(role==='player'&&!entityId){$('#membership-error').textContent='Choose your team or your own name before saving.';$('#my-entity').focus();return}
+    btn.disabled=true;btn.textContent='Saving…';
+    try{const result=await api('leagues/'+L.id+'/membership',{method:'PUT',body:{role,entityId}},leagueToken);if(memberTokens[L.id]){memberTokens[L.id].role=result.role;localStorage.memberTokens=JSON.stringify(memberTokens)}closeSheet();await route();toast('Your league details are saved')}
+    catch(e){$('#membership-error').textContent=e.message;btn.disabled=false;btn.textContent='Save my details'}
+  };
+}
+function memberRow(m,on,extra=''){const ent=m.entityName||(m.entityId&&L&&L.nameOf?L.nameOf[m.entityId]:null);
+  return `<button class="row" onclick="${on}">${avatarHtml(m)}<div class="main"><div class="t">${esc(m.name)}</div><div class="s">${m.role==='player'?(ent?'Plays for '+esc(ent):'Player, no team yet'):'Spectator'}${extra} · ${ago(m.joinedAt)}</div></div><span class="pill ${m.role==='player'?'hi':''}">${m.role==='player'?'Player':'Watching'}</span></button>`}
+function scoreLog(){const out=[];
+  for(const s of L.sessions)for(const m of s.matches)for(const h of m.history||[])out.push({h,sid:s.id,where:`${s.label} · R${m.round} C${m.court}`,teams:m.a.map(nm).join(' / ')+' vs '+m.b.map(nm).join(' / ')});
+  if(L.bracket)for(const rd of L.bracket.rounds)for(const m of rd)for(const h of m.history||[])out.push({h,bracket:1,where:'Playoffs',teams:(m.a?nm(m.a.id):'TBD')+' vs '+(m.b?nm(m.b.id):'TBD')});
+  return out.sort((a,b)=>b.h.at-a.h.at)}
+function manageTab(){
+  const sc=L.format==='scramble';
+  const r=(icn,t,s,on,st='')=>`<button class="row" onclick="${on}" style="${st}">${ic(icn)}<div class="main"><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${ic('chev','color:var(--dim)')}</button>`;
+  const mem=L.members||[];
+  const preview=`<div class="eyebrow" style="margin-top:4px;display:flex;justify-content:space-between"><span>Who's joined · ${mem.length}</span>${mem.length?`<a href="#/l/${L.id}/manage/members" style="text-transform:none;letter-spacing:0">See all</a>`:''}</div>
+   ${mem.length?`<div class="list">${[...mem].sort((a,b)=>b.joinedAt-a.joinedAt).slice(0,5).map(m=>memberRow(m,`editMember('${m.id}')`)).join('')}</div>`:`<div class="calc">Nobody has joined ${esc(L.name)} yet. Share the QR code or join link from <b>Invite players</b>.</div>`}`;
+  return preview+`<div class="eyebrow">League</div><div class="list">
+    ${r('qr','Invite players',`Code ${L.joinCode}`,`go('#/l/${L.id}/manage/share')`)}
+    ${r('users',sc?'Players':'Teams',`${(sc?L.players:L.teams).length} ${sc?'players':'teams'}`,`go('#/l/${L.id}/manage/roster')`)}
+    ${r('ball','Print schedule','All weeks, ready for paper or PDF','printSchedule()')}
+    ${r('clock','Score log',`${scoreLog().length} entries · who posted what`,`go('#/l/${L.id}/manage/log')`)}
+    ${r('user','Joined members',`${L.members.length} ${L.members.length===1?'person':'people'}`,`go('#/l/${L.id}/manage/members')`)}
+    ${r('gear','Settings','Games, courts, dates',`go('#/l/${L.id}/manage/settings')`)}</div>
+   <div class="eyebrow">Schedule</div><div class="list">
+    ${L.sessions.length?r('plus','Add another week','Same opponents, new order','addWeek()'):''}
+    ${r('copy','Duplicate league','New code, same setup','dupLeague()')}</div>
+   <div class="eyebrow">Danger zone</div><div class="list">${r('trash','Delete league','','delLeague()','color:var(--loss)')}</div>`;
+}
+async function manageSub(sub){
+  const sc=L.format==='scramble',B=`#/l/${L.id}/manage`;
+  if(sub==='share'){
+    const link=`${location.origin}${location.pathname}#/join/${L.joinCode}`;
+    return screen(`${bar({title:'Invite',back:B})}<div class="body" style="text-align:center">
+      <div class="qr"><img src="${RALLY_API}/api/qr/${L.id}?v=${L.joinCode}" alt="QR code"></div>
+      <div class="code">${L.joinCode}</div><p class="muted" style="margin:0 0 22px">${DIV[L.division]} ${cap(L.level)} · ${esc(L.name)}</p>
+      <div class="stack"><button class="btn" onclick="shareLink('${link}')">${ic('share')} Share link</button>
+      <button class="btn ghost" onclick="if(confirm('Old QR stops working. Continue?'))post('leagues/${L.id}/regen-code').then(route).catch(fail)">${ic('refresh')} New code</button></div>
+      <p class="muted" style="font-size:13px;margin-top:18px">Players post their own scores. Spectators can only watch.</p></div>`,{depth:2});
+  }
+  if(sub==='roster'){
+    const list=sc?L.players:L.teams;
+    return screen(`${bar({title:sc?'Players':'Teams',back:B,right:`<button class="icon-btn" style="background:var(--ball);color:var(--ink)" onclick="addEnt()">${ic('plus')}</button>`})}<div class="body">
+      ${list.length?`<div class="list">${list.map(e=>`<button class="row" onclick="editEnt('${e.id}')"><div class="main"><div class="t">${esc(e.name)}</div>${!sc?`<div class="s">${e.players.length?esc(e.players.join(', ')):'No players yet'}</div>`:''}${(()=>{const j=(L.members||[]).filter(m=>m.entityId===e.id);return j.length?`<div class="s" style="color:var(--ball)">${j.length} joined in the app</div>`:''})()}</div>${ic('chev','color:var(--dim)')}</button>`).join('')}</div>`:`<div class="empty"><b>Nobody yet</b>Add them here or share the QR code.</div>`}
+      <p class="muted" style="margin:12px 4px;font-size:13px">Regenerate the schedule after changing ${sc?'players':'teams'}.</p></div>`,{depth:2});
+  }
+  if(sub==='log'){
+    const log=scoreLog();
+    return screen(`${bar({title:'Score log',back:B})}<div class="body"><p class="muted" style="margin:0 4px 12px;font-size:13px">Every score posted, changed or cleared, newest first. Player scores lock ${L.lockHours?lockTxt(L.lockHours)+' after posting':'only when you lock a week'}.</p>
+      ${log.length?`<div class="list">${log.map(x=>`<button class="row" onclick="${x.bracket?`go('#/l/${L.id}/bracket')`:`curWeek['${L.id}']='${x.sid}';go('#/l/${L.id}/games')`}"><span class="avatar ${x.h.role==='admin'?'spec':''}">${esc(initials(x.h.by))}</span><div class="main"><div class="t">${esc(x.h.by)} ${x.h.prevA!=null?'<span class="pill" style="margin-left:4px">Edit</span>':''}</div><div class="s">${esc(x.where)} · ${x.teams}</div><div class="s">${x.h.scoreA==null?'Cleared':`<b>${x.h.scoreA}–${x.h.scoreB}</b>`}${x.h.prevA!=null?` (was ${x.h.prevA}–${x.h.prevB})`:''} · ${ago(x.h.at)}</div></div></button>`).join('')}</div>`:`<div class="empty"><b>No scores yet</b>Posted scores show up here with who entered them.</div>`}</div>`,{depth:2});
+  }
+  if(sub==='members'){
+    return screen(`${bar({title:'Members',back:B})}<div class="body">${L.members.length?`<div class="list">${[...L.members].sort((a,b)=>b.joinedAt-a.joinedAt).map(m=>memberRow(m,`editMember('${m.id}')`)).join('')}</div>`:`<div class="empty"><b>No one has joined yet</b>Share the QR code to invite people.</div>`}</div>`,{depth:2});
+  }
+  if(sub==='settings'){
+    screen(`${bar({title:'Settings',back:B})}<div class="body settings-workspace"><div class="settings-section">
+      <div class="field"><label>Name</label><input id="s_name" value="${esc(L.name)}"></div>
+      <div class="eyebrow">Division</div>${opts('s_division',[['womens',"Women's"],['mens',"Men's"],['mixed','Mixed']],L.division)}
+      <div class="eyebrow">Level</div>${opts('s_level',[['beginner','Beginner'],['intermediate','Intermediate'],['advanced','Advanced']],L.level)}
+      </div><div class="settings-section"><div class="eyebrow">Games</div>
+      <div class="two"><div class="field"><label>Courts</label>${stepper('s_courts',L.courts,1)}</div>${sc?`<div></div>`:`<div class="field"><label>Play each team</label>${stepper('s_meetings',L.meetings,1)}</div>`}</div>
+      <div class="two"><div class="field"><label>${sc?'Rounds':'Games'} / session</label>${stepper('s_gamesPerSession',L.gamesPerSession||'',0,'Auto')}</div><div class="field"><label>Minutes / game</label>${stepper('s_gameMinutes',L.gameMinutes,5)}</div></div>
+      </div><div class="settings-section"><div class="eyebrow">When</div>
+      <div class="two"><div class="field"><label>Sessions</label>${stepper('s_numSessions',L.numSessions,1)}</div><div class="field"><label>Days apart</label>${stepper('s_sessionIntervalDays',L.sessionIntervalDays,0)}</div></div>
+      <div class="two"><div class="field"><label>Start date</label><input id="s_startDate" type="date" value="${L.startDate||''}"></div><div class="field"><label>Start time</label><input id="s_startTime" type="time" value="${L.startTime||''}"></div></div>
+      </div><div class="settings-section"><div class="eyebrow">Score lock</div>${opts('s_lockHours',[['1','1 hour'],['24','1 day'],['168','1 week'],['0','Never']],String(L.lockHours))}
+      <p class="muted" style="font-size:13px;margin:6px 4px 16px">How long players can fix a score after posting it. Organizers can always edit, and every change is logged. Lock a whole week from the Games tab.</p>
+      <p class="muted" style="font-size:13px;margin:0 4px 16px">Changing division or level creates a new join code. After saving changes to games, courts or dates, you can choose whether to rebuild your schedule.</p>
+      <button class="btn" id="save-settings" onclick="saveSettings()">Save settings</button>
+      <div class="eyebrow">Schedule</div>
+      <p class="calc" id="schedule-pending" role="status" ${L.scheduleNeedsRebuild?'':'hidden'}>Your settings have changed. The current schedule has not been rebuilt yet.</p>
+      <p class="muted">Rebuilding replaces current sessions, including their scores, session details and attendance responses. Saving settings alone keeps them unchanged.</p>
+      <button class="btn ghost" id="settings-rebuild" onclick="saveSettings(true)">${L.sessions.length?'Rebuild schedule':'Generate schedule'}</button></div></div>`,{depth:2});
+    bindOpts();return;
+  }
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){return UX.openSheet(html)}
+function closeSheet(force=false){return UX.closeSheet(force)}
+function openScore(mid,isBracket){
+  let m,A,Bn,lbl;
+  if(isBracket){m=L.bracket.rounds.flat().find(x=>x.id===mid);A=nm(m.a.id);Bn=nm(m.b.id);lbl='Playoff match'}
+  else{for(const s of L.sessions){m=s.matches.find(x=>x.id===mid);if(m){lbl=`${esc(s.label)} · Round ${m.round} · Court ${m.court}`;break}}A=m.a.map(nm).join(' / ');Bn=m.b.map(nm).join(' / ')}
+  const row=(id,n,v)=>`<div class="score-in"><div class="who">${n}</div><div class="stp"><button onclick="bump('${id}',-1)">−</button><input id="${id}" type="number" inputmode="numeric" pattern="[0-9]*" aria-label="Score for ${n.replace(/<[^>]+>/g,'')}" value="${v??''}" placeholder="0"><button onclick="bump('${id}',1)">+</button></div></div>`;
+  const adm=L.me.role==='admin',first=m.firstEnteredAt||(m.scoreA!=null?m.enteredAt:null);
+  const note=m.disputed?`<div class="calc disp-note">Both teams posted different scores. ${adm?'Saving here settles it.':'The organizer has been flagged to confirm.'}</div>`:m.locked?`<div class="calc">${lockIc}Locked for players. Your change as organizer is logged.</div>`
+    :(!adm&&first&&L.lockHours)?`<div class="calc">You can fix this score until ${new Date(first+L.lockHours*3600e3).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})}. After that it locks.</div>`
+    :(!adm&&L.lockHours)?`<div class="calc">Double-check before saving. Scores lock ${lockTxt(L.lockHours)} after they're posted.</div>`:'';
+  const hist=adm&&(m.history||[]).length?`<div class="eyebrow">Score history</div><div class="list">${[...m.history].reverse().map(h=>`<div class="row" style="cursor:default"><span class="avatar ${h.role==='admin'?'spec':''}">${esc(initials(h.by))}</span><div class="main"><div class="t">${esc(h.by)} <span class="muted" style="font-weight:400">${h.role==='admin'?'organizer':'player'}</span></div><div class="s">${h.scoreA==null?'Cleared':h.scoreA+'–'+h.scoreB}${h.prevA!=null?` (was ${h.prevA}–${h.prevB})`:''} · ${ago(h.at)}</div></div></div>`).join('')}</div>`:'';
+  openSheet(`<h2>Post score</h2><div class="muted">${lbl}</div>${note}${row('scA',A,m.scoreA)}${row('scB',Bn,m.scoreB)}
+    <div class="opts" style="margin-top:12px">${[11,15,21].map(t=>`<button onclick="quick(${t})">Win to ${t}</button>`).join('')}</div>
+    <div class="err" id="se"></div><div class="stack"><button class="btn" onclick="saveScore('${mid}')">Save score</button>${m.scoreA!=null?`<button class="btn ghost" onclick="saveScore('${mid}',true)">Clear score</button>`:''}</div>${hist}`);
+}
+function bump(id,d){const e=$('#'+id);e.value=Math.max(0,(parseInt(e.value)||0)+d)}
+function quick(t){const a=$('#scA'),b=$('#scB');const av=+a.value||0,bv=+b.value||0;if(av>=bv){a.value=t}else b.value=t}
+async function saveScore(mid,clear){
+  const a=clear?'':$('#scA').value,b=clear?'':$('#scB').value;
+  if(!clear&&(a===''||b===''))return $('#se').textContent='Enter both scores';
+  if(!clear&&a===b)return $('#se').textContent='Pickleball has no ties';
+  try{await api(`leagues/${L.id}/score`,{method:'POST',body:{matchId:mid,scoreA:a,scoreB:b}},adminToken||memberTokens[L.id].token);closeSheet();toast(clear?'Score cleared':'Score posted');route()}catch(e){$('#se').textContent=e.message}
+}
+function addEnt(){const sc=L.format==='scramble';openSheet(`<h2>Add ${sc?'player':'team'}</h2><div style="height:12px"></div>
+  <div class="field"><input id="en" placeholder="${sc?'Player':'Team'} name"></div>${sc?'':`<div class="field"><input id="ep" placeholder="Players, comma separated"></div>`}
+  <button class="btn" onclick="post('leagues/${L.id}/${sc?'players':'teams'}',{name:$('#en').value||undefined,players:$('#ep')?$('#ep').value.split(',').map(s=>s.trim()).filter(Boolean):undefined}).then(()=>{closeSheet();route()}).catch(fail)">Add</button>`);setTimeout(()=>$('#en')?.focus(),300)}
+function editEnt(eid){const sc=L.format==='scramble',e=(sc?L.players:L.teams).find(x=>x.id===eid),p=`leagues/${L.id}/${sc?'players':'teams'}/${eid}`;
+  openSheet(`<h2>${esc(e.name)}</h2><div style="height:12px"></div><div class="field"><label>Name</label><input id="en" value="${esc(e.name)}"></div>
+  ${sc?'':`<div class="field"><label>Players</label><input id="ep" value="${esc(e.players.join(', '))}" placeholder="Comma separated"></div>`}
+  <div class="stack"><button class="btn" onclick="put('${p}',{name:$('#en').value,${sc?'':`players:$('#ep').value.split(',').map(s=>s.trim()).filter(Boolean)`}}).then(()=>{closeSheet();route()}).catch(fail)">Save</button>
+  <button class="btn danger" onclick="confirm('Remove?')&&del('${p}').then(()=>{closeSheet();route()}).catch(fail)">Remove</button></div>`)}
+function editMember(mid){const m=L.members.find(x=>x.id===mid),sc=L.format==='scramble',p=`leagues/${L.id}/members/${mid}`;
+  openSheet(`<h2>${esc(m.name)}</h2><div style="height:12px"></div><div class="eyebrow" style="margin-top:0">Access</div>${opts('mrole',[['player','Player'],['spectator','Spectator']],m.role)}
+   <div class="eyebrow">${sc?'Player':'Team'}</div><select id="ment"><option value="">None</option>${(sc?L.players:L.teams).map(e=>`<option value="${e.id}" ${e.id===m.entityId?'selected':''}>${esc(e.name)}</option>`).join('')}</select>
+   <div style="height:16px"></div><div class="stack"><button class="btn" onclick="put('${p}',{role:optVal('mrole'),entityId:$('#ment').value||null}).then(()=>{closeSheet();route()}).catch(fail)">Save</button>
+   <button class="btn danger" onclick="removeMember('${mid}',this)">Remove from league</button></div>`);bindOpts()}
+async function removeMember(mid,button){
+  const member=L.members.find(m=>m.id===mid);
+  if(!confirm(`Remove ${member.name} from ${L.name}? They will lose access and their attendance responses will be removed. Posted scores will stay. They can rejoin with the league code.`))return;
+  button.disabled=true;
+  try{await del(`leagues/${L.id}/members/${mid}`);closeSheet();await route();toast('Member removed. Posted scores kept.')}
+  catch(e){fail(e);button.disabled=false}
+}
+function dupLeague(){openSheet(`<h2>Duplicate league</h2><p class="muted">Same settings and teams with a fresh join code and no scores.</p>
+  <div class="field"><label>Name</label><input id="dn" value="${esc(L.name)} (copy)"></div><div class="field"><label>Start date</label><input id="dd" type="date"></div>
+  <div class="eyebrow">Rosters</div>${opts('dk',[['1','Keep players'],['0','Empty teams']],'1')}<div style="height:16px"></div>
+  <button class="btn" onclick="post('leagues/${L.id}/duplicate',{name:$('#dn').value,startDate:$('#dd').value||undefined,keepRoster:optVal('dk')==='1'}).then(r=>{closeSheet();go('#/l/'+r.id+'/manage')}).catch(fail)">Duplicate</button>`);bindOpts()}
+async function shareLink(link){
+  // 1) iPhone share sheet (Messages, Mail, AirDrop...). Needs https.
+  if(navigator.share&&isSecureContext){try{await navigator.share({title:L.name,text:`Join ${L.name} (${DIV[L.division]} ${cap(L.level)}) on Rally. Code: ${L.joinCode}`,url:link});return}catch(e){if(e.name==='AbortError')return}}
+  // 2) Clipboard API (https), 3) legacy copy (works on plain http too), 4) show the link to copy by hand
+  try{if(navigator.clipboard&&isSecureContext){await navigator.clipboard.writeText(link);return toast('Link copied')}}catch{}
+  const t=document.createElement('textarea');t.value=link;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();t.setSelectionRange(0,link.length);
+  let ok=false;try{ok=document.execCommand('copy')}catch{}t.remove();
+  if(ok)return toast('Link copied');
+  openSheet(`<h2>Share link</h2><p class="muted">Press and hold to copy, then paste it into a text or group chat.</p><div class="field"><input readonly value="${esc(link)}" onfocus="this.select()"></div>`);
+}
+
+/* ---------- league actions ---------- */
+async function genSched(){if(L.sessions.some(s=>s.matches.some(m=>m.scoreA!=null))&&!confirm('This erases all scores. Continue?'))return;
+  try{await post(`leagues/${L.id}/schedule`);toast('Schedule ready');location.replace(`#/l/${L.id}/games`);route()}catch(e){fail(e)}}
+const addWeek=()=>post(`leagues/${L.id}/schedule`,{replace:false,count:1}).then(()=>{toast('Week added');route()}).catch(fail);
+const sessAct=(s,a)=>(a!=='reshuffle'||confirm('Reshuffle clears scores in this session. Continue?'))&&post(`leagues/${L.id}/sessions/${s}/${a}`).then(()=>{toast(a==='duplicate'?'Session duplicated':'Reshuffled');route()}).catch(fail);
+const sessDel=s=>confirm('Delete this session and its scores?')&&del(`leagues/${L.id}/sessions/${s}`).then(route).catch(fail);
+const mkBracket=size=>post(`leagues/${L.id}/bracket`,{size:size||$('#bsize').value}).then(route).catch(fail);
+const delLeague=()=>confirm('Delete this league permanently?')&&del('leagues/'+L.id).then(()=>go('#/')).catch(fail);
+function scheduleChoice(){
+  const existing=L.sessions.length>0,scored=L.sessions.reduce((n,s)=>n+s.matches.filter(m=>m.scoreA!=null).length,0);
+  openSheet(`<h2>${existing?'Rebuild schedule now?':'Generate schedule now?'}</h2>
+    <p>Your settings are saved.${existing?' The current schedule stays unchanged until you rebuild it.':''}</p>
+    ${existing?`<div class="action-error" role="note">This replaces all current sessions, their details and attendance responses.${scored?` <b>${scored} recorded score${scored===1?'':'s'} will be erased.</b>`:' Any scores in those sessions will also be erased.'} This cannot be undone.</div>`:''}
+    <div class="err" id="schedule-error"></div><div class="stack" style="margin-top:16px">
+    <button class="btn" id="confirm-rebuild">${existing?'Rebuild now':'Generate now'}</button>
+    <button class="btn ghost" id="keep-schedule">${existing?'Keep current schedule':'Not now'}</button></div>`);
+  $('#keep-schedule').onclick=()=>{closeSheet();toast(existing?'Settings saved. Current schedule kept.':'Settings saved. You can generate the schedule here later.')};
+  $('#confirm-rebuild').onclick=async()=>{const btn=$('#confirm-rebuild');btn.textContent=existing?'Rebuilding…':'Generating…';
+    try{await post(`leagues/${L.id}/schedule`);closeSheet();toast('Schedule ready');go(`#/l/${L.id}/games`)}
+    catch(e){$('#schedule-error').textContent=e.message;btn.textContent=existing?'Rebuild now':'Generate now'}};
+}
+async function saveSettings(rebuild=false){const b={name:$('#s_name').value,division:optVal('s_division'),level:optVal('s_level'),lockHours:optVal('s_lockHours')};
+  ['courts','meetings','gamesPerSession','gameMinutes','numSessions','sessionIntervalDays','startDate','startTime'].forEach(k=>{const e=$('#s_'+k);if(e)b[k]=e.value});
+  const btn=$('#save-settings');btn.textContent='Saving…';
+  try{const result=await put('leagues/'+L.id,b);L.scheduleNeedsRebuild=result.scheduleNeedsRebuild;$('#schedule-pending').hidden=!result.scheduleNeedsRebuild;
+    if(rebuild||result.scheduleNeedsRebuild||(result.scheduleChanged&&!L.sessions.length))scheduleChoice();else toast('Settings saved')}
+  catch(e){fail(e)}finally{btn.textContent='Save settings'}}
+
+/* ---------- join ---------- */
+async function joinView(code){
+  const requestedHash=location.hash;
+  let j;try{j=await api('join/'+code,{},'')}catch(e){if(location.hash!==requestedHash)return;const invalid=e.status===404;return screen(`${bar({title:'',back:'#/join'})}<div class="body"><div class="empty" role="alert"><b>${invalid?'Code not found':'Cannot open this invitation yet'}</b>${invalid?'Check the code with your organizer, or try entering it again.':esc(e.message)}<div class="stack" style="margin-top:20px">${!invalid?'<button class="btn" onclick="route()">Try again</button>':''}<button class="btn ${invalid?'':'ghost'}" onclick="go('#/join')">Try another code</button><button class="btn ghost" onclick="go('#/')">My leagues</button></div></div></div>`,{depth:1})}
+  if(location.hash!==requestedHash)return;
+  // Reopening an invitation must resume the saved identity, never create a duplicate.
+  const saved=memberTokens[j.id];
+  if(saved?.token){
+    try{await api('leagues/'+j.id,{},saved.token);if(location.hash===requestedHash)location.replace('#/l/'+j.id+'/games');return}
+    catch(e){if(location.hash!==requestedHash)return;if(e.status!==401&&e.status!==403&&e.status!==404){return screen(`${bar({title:'Your saved league',back:'#/'})}<div class="body"><div class="empty"><b>Your details are still saved</b>${esc(e.message)}<div class="stack" style="margin-top:20px"><button class="btn" onclick="route()">Try again</button><button class="btn ghost" onclick="go('#/')">My leagues</button></div></div></div>`,{depth:1})}}
+  }
+  const sc=j.format==='scramble';
+  screen(`${bar({title:'',back:'#/'})}<div class="body">
+   <div class="hero"><div style="display:flex;gap:6px"><span class="pill hi">${DIV[j.division]}</span><span class="pill">${cap(j.level)}</span></div><div class="nm" style="margin-bottom:0">${esc(j.name)}</div></div>
+   <div class="field"><label for="n">Your name</label><input id="n" autocomplete="name" placeholder="First and last"></div>
+   <div class="eyebrow">Joining as</div>${opts('r',[['player','Player'],['spectator','Spectator']],'player')}
+   <p class="muted" id="rh" style="font-size:13px;margin:8px 4px 0">Players can post scores for their own games.</p>
+   <div id="pick"><div class="eyebrow">${sc?'Find yourself':'Your team'}</div>
+    ${sc?`<select id="ent" aria-label="Your team or player name"><option value="">I'm new, add me</option>${j.players.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>`
+     :`<select id="ent" aria-label="Your team or player name"><option value="" disabled ${j.teams.length?'selected':''}>Choose your team</option>${j.teams.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')}<option value="" ${j.teams.length?'':'selected'}>New team…</option></select><input id="nt" aria-label="New team name" placeholder="New team name" style="margin-top:8px;display:${j.teams.length?'none':'block'}">`}</div>
+   <p class="muted" style="font-size:13px">Your league access is saved in this browser with no inactivity expiry. Next time, open My leagues or scan the code again. Clearing browser data or using a different browser or device means joining again.</p><p class="muted" style="font-size:13px">Your name, team and scores are visible to league participants. <a href="#/help">Help & privacy</a></p><div class="err" id="e"></div><button class="btn" id="b">Join league</button></div>`,{depth:1});
+  bindOpts(()=>{const p=optVal('r')==='player';$('#pick').style.display=p?'':'none';$('#rh').textContent=p?'Players can post scores for their own games.':'Spectators can follow games and standings but cannot change scores.'});
+  if(!sc)$('#ent').onchange=()=>$('#nt').style.display=$('#ent').value?'none':'block';
+  $('#b').onclick=async()=>{const btn=$('#b');if(!$('#n').value.trim()){$('#e').textContent='Enter your name so your organizer knows who joined.';$('#n').focus();return}
+    if(!sc&&optVal('r')==='player'&&$('#ent').selectedOptions[0]?.disabled){$('#e').textContent='Choose your team. Not sure? Ask your organizer before joining.';$('#ent').focus();return}
+    btn.disabled=true;btn.textContent='Joining…';try{const r=await post('join/'+code,{name:$('#n').value,role:optVal('r'),entityId:$('#ent').value,newTeam:$('#nt')&&$('#nt').value},'');
+    memberTokens[r.leagueId]={token:r.token,name:j.name,role:r.role};localStorage.memberTokens=JSON.stringify(memberTokens);location.replace('#/l/'+r.leagueId+'/games')}catch(e){$('#e').textContent=e.message;btn.disabled=false;btn.textContent='Join league'}};
+}
+
+/* ---------- people (organizer) ---------- */
+let peopleQ='',peopleF='all';
+async function peopleView(){
+  const requestedHash=location.hash;const all=await api('members');if(location.hash!==requestedHash)return;
+  const render=()=>{
+    const q=peopleQ.trim().toLowerCase();
+    const list=all.filter(m=>(peopleF==='all'||m.role===peopleF)&&(!q||[m.name,m.entityName,m.leagueName,m.seasonName].join(' ').toLowerCase().includes(q)));
+    const groups=new Map();for(const m of list){const k=m.leagueId;if(!groups.has(k))groups.set(k,{m,items:[]});groups.get(k).items.push(m)}
+    const players=all.filter(m=>m.role==='player').length;
+    $('#plist').innerHTML=list.length?[...groups.values()].map(({m,items})=>`<div class="eyebrow">${m.seasonName?esc(m.seasonName)+' · ':''}${esc(m.leagueName)} <span style="color:var(--dim)">· ${items.length}</span></div><div class="list">${items.map(x=>memberRow(x,`go('#/l/${x.leagueId}/manage/members')`)).join('')}</div>`).join('')
+      :`<div class="empty"><b>${all.length?'No matches':'Nobody has joined yet'}</b>${all.length?'Try a different name or filter.':'When players scan a division QR code they show up here, grouped by division.'}</div>`;
+    const pl=(n,w,ws)=>n+' '+(n===1?w:ws);$('#pcount').textContent=`${pl(all.length,'person','people')} · ${pl(players,'player','players')} · ${all.length-players} watching`;
+  };
+  screen(`${bar({title:'People',big:true})}<div class="body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:0 4px 12px"><span class="muted" id="pcount"></span>${all.length?`<button class="pill" id="pcsv" style="min-height:32px">Export CSV</button>`:''}</div>
+    <div class="field search"><input id="pq" type="search" placeholder="Search name, team or division" value="${esc(peopleQ)}" autocomplete="off"></div>
+    ${opts('pf',[['all','Everyone'],['player','Players'],['spectator','Watching']],peopleF)}
+    <div id="plist"></div></div>`,{tabs:'people'});
+  if($('#pcsv'))$('#pcsv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const csv=[['Name','Role','Team','League','Division','Level','Joined']].concat(all.map(m=>[m.name,m.role,m.entityName||'',m.seasonName||m.leagueName,m.division,m.level,new Date(m.joinedAt).toISOString().slice(0,10)])).map(r=>r.map(q).join(',')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='rally-members.csv';a.click()};
+  $('#pq').oninput=e=>{peopleQ=e.target.value;render()};bindOpts(()=>{peopleF=optVal('pf');render()});render();
+}
+/* ---------- admins & venues ---------- */
+async function adminsView(){
+  const requestedHash=location.hash;const ads=await api('admins');if(location.hash!==requestedHash)return;
+  screen(`${bar({title:'Team',big:true})}<div class="body">
+   <p class="muted" style="margin:0 4px 6px">Co-admins can run every league just like the main admin. Only the main admin can remove the main admin or hand that role to someone else.</p>
+   <div class="eyebrow">Admins</div><div class="list">${ads.map(a=>{const me=a.username===ST.status.admin,iAmOwner=ads.some(x=>x.role==='admin'&&x.username===ST.status.admin);
+     const actions=me?'':a.role==='admin'?'':`${iAmOwner?`<button class="btn sm ghost" onclick="makeOwner('${a.id}','${esc(a.username)}')">Make main</button>`:''}<button class="btn sm ghost" style="color:var(--loss)" onclick="confirm('Remove ${esc(a.username)}?')&&del('admins/${a.id}').then(route).catch(fail)">Remove</button>`;
+     return `<div class="row"><div class="main"><div class="t">${esc(a.username)}</div><div class="s">${a.role==='admin'?'Main admin':'Co-admin'}${me?' · you':''}</div></div>${a.role==='admin'?'<span class="pill hi">Main</span>':''}<div style="display:flex;gap:6px">${actions}</div></div>`}).join('')}</div>
+   <div style="margin-top:12px"><button class="btn" onclick="addAdminSheet()">${ic('plus')} Add co-admin</button></div>
+   <div class="eyebrow">Account</div><div class="list">
+    <button class="row" onclick="go('#/help')">${ic('ball')}<div class="main"><div class="t">Help & privacy</div><div class="s">Quick start for organizers and players</div></div>${ic('chev')}</button><button class="row" onclick="pwSheet()">${ic('gear')}<div class="main"><div class="t">Change password</div></div>${ic('chev','color:var(--dim)')}</button>
+    <button class="row" onclick="logout()" style="color:var(--loss)">${ic('out')}<div class="main"><div class="t">Log out</div></div></button></div></div>`,{tabs:'account'});
+}
+function makeOwner(id,name){if(confirm(`Make ${name} the main admin? You'll become a co-admin.`))post('admins/'+id+'/make-owner').then(()=>{toast('Main admin handed over');route()}).catch(fail)}
+function addAdminSheet(){openSheet(`<h2>Add co-admin</h2><div style="height:12px"></div><div class="field"><input id="u" placeholder="Username" autocapitalize="none"></div><div class="field"><input id="p" type="password" placeholder="Password, 6+ characters"></div><button class="btn" id="aa">Add</button>`);
+  $('#aa').onclick=()=>post('admins',{username:$('#u').value,password:$('#p').value}).then(()=>{closeSheet();toast('Co-admin added');route()}).catch(fail)}
+function pwSheet(){openSheet(`<h2>Change password</h2><div style="height:12px"></div><div class="field"><input id="np" type="password" placeholder="New password"></div><button class="btn" id="pw">Save</button>`);
+  $('#pw').onclick=()=>put('admins/password',{password:$('#np').value}).then(()=>{closeSheet();toast('Password changed')}).catch(fail)}
+async function logout(){await post('logout').catch(()=>{});adminToken='';localStorage.removeItem('adminToken');location.hash='#/';route()}
+async function locationsView(){
+  const requestedHash=location.hash;const ls=await api('locations');if(location.hash!==requestedHash)return;
+  screen(`${bar({title:'Venues',big:true,right:`<button class="icon-btn" style="background:var(--ball);color:var(--ink)" onclick="go('#/locations/new')" aria-label="Add venue">${ic('plus')}</button>`})}<div class="body">
+   <p class="muted" style="margin:0 4px 14px">Save your usual spots. New leagues there fill in courts, times and settings from the template and from what you ran last time.</p>
+   ${ls.length?`<div class="list">${ls.map(l=>`<div class="row">${ic('pin','color:var(--ball)')}<div class="main"><div class="t">${esc(l.name)}</div><div class="s">${[l.address,l.defaults.courts&&l.defaults.courts+' courts',fmtTime(l.defaults.startTime),l.defaults.gameMinutes&&l.defaults.gameMinutes+' min games'].filter(Boolean).map(esc).join(' · ')}</div></div>
+     <button class="icon-btn" onclick="confirm('Delete venue?')&&del('locations/${l.id}').then(route)" aria-label="Delete">${ic('trash','width:18px;color:var(--mu)')}</button></div>`).join('')}</div>`:`<div class="empty"><b>No venues yet</b>Add the courts you play at most. We'll show pickleball, tennis and gyms near you.<div style="margin-top:20px"><button class="btn" onclick="go('#/locations/new')">${ic('pin')} Find courts near me</button></div></div>`}</div>`,{tabs:'locations'});
+}
+/* ---------- venue finder: nearby courts + typo-tolerant address search ---------- */
+const VK={pickleball:['Pickleball','ball'],tennis:['Tennis','ball'],gym:['Gym','users'],rec:['Sports center','trophy'],other:['Place','pin']};
+const miles=m=>m==null?'':m<160?'here':(m/1609.34<10?(m/1609.34).toFixed(1):Math.round(m/1609.34))+' mi';
+let VF={pos:null,list:[],filter:'all',state:'idle',deep:false};
+function venueFinder(){
+  VF.q='';VF.moreState='';VF.more=null;
+  screen(`${bar({title:'Add venue',back:'#/locations'})}<div class="body">
+    <div class="vsearch"><div class="field" style="margin:0">${ic('pin','position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;color:var(--mu);pointer-events:none')}<input id="vq" type="search" enterkeyhint="search" placeholder="Search courts, gyms or an address" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search venues" style="padding-left:40px"></div>
+    </div>
+    <div id="vnear"></div>
+    <button class="row" style="margin-top:14px;border-radius:var(--r);box-shadow:var(--shadow)" onclick="venueForm({})">${ic('plus')}<div class="main"><div class="t">Not listed? Enter the address</div><div class="s">Type an address, with suggestions when available</div></div>${ic('chev','color:var(--dim)')}</button>
+    <p class="vs-h" style="text-align:center">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a></p>
+  </div>`,{depth:1});
+  let tm=null,seq=0;
+  $('#vq').oninput=e=>{clearTimeout(tm);const q=e.target.value.trim();VF.q=q;VF.more=null;
+    if(q.length<2){VF.moreState='';renderNear();return}
+    VF.moreState=q.length>=3?'loading':'';renderNear(); // near-you list filters instantly
+    if(q.length<3)return;
+    tm=setTimeout(async()=>{const my=++seq;
+      try{const r=await placeSearch(q);if(my!==seq)return;VF.more=r;VF.moreState='ok'}catch(err){if(my!==seq)return;VF.moreState='err';VF.err2=err.message}
+      renderNear()},250)};
+  renderNear();
+  if(!VF.pos)locate();
+}
+async function placeSearch(q){const p=VF.pos;return api(`places/search?q=${encodeURIComponent(q)}${p?`&lat=${p.lat}&lon=${p.lon}`:''}`)}
+function renderSug(r,q,target='vsug',pick='pickSug'){
+  const el=$('#'+target);if(!el)return;window._sug=r.results;
+  // also fuzzy-match against the nearby list so a misspelled court name still finds it
+  const lq=(r.corrected||q).toLowerCase();
+  const local=target==='vsug'?VF.list.filter(v=>!v.unnamed&&lq.split(/\s+/).every(w=>v.name.toLowerCase().includes(w)||w.length>3&&v.name.toLowerCase().split(/\W+/).some(x=>x.startsWith(w.slice(0,3))))).slice(0,3):[];
+  const rest=r.results.filter(x=>!local.some(v=>v.name===x.name));
+  el.innerHTML=(r.corrected?`<div class="vs-h">Showing results for <b>${esc(r.corrected)}</b></div>`:'')+
+    local.map(v=>`<button class="vs" onclick="venueForm(VF.list.find(x=>x.id==='${v.id}'))">${kIc(v.kind)}<div class="main"><div class="t">${esc(v.name)}</div><div class="s">${VK[v.kind][0]} nearby · ${miles(v.distance)}</div></div></button>`).join('')+
+    (rest.length?rest.map((x,i)=>`<button class="vs" onclick="${pick}(${i})">${kIc(x.kind)}<div class="main"><div class="t">${esc(x.name||x.address)}</div><div class="s">${x.name?esc(x.address):''}${x.distance!=null?(x.name?' · ':'')+miles(x.distance):''}</div></div></button>`).join('')
+      :local.length?'':`<div class="vs-h">No matches. Check the spelling or add the city.</div>`);
+}
+const kIc=k=>`<span class="vk vk-${k}">${ic(VK[k]?VK[k][1]:'pin','width:18px;height:18px')}</span>`;
+function pickSug(i){const x=window._sug[i];venueForm({name:x.name,address:x.address,lat:x.lat,lon:x.lon,kind:x.kind})}
+function locate(){
+  if(!navigator.geolocation){VF.state='nogeo';return renderNear()}
+  VF.state='locating';renderNear();
+  navigator.geolocation.getCurrentPosition(async p=>{VF.pos={lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4)};VF.state='loading';renderNear();
+    const u=`places/nearby?lat=${VF.pos.lat}&lon=${VF.pos.lon}&r=10000`;
+    try{const r=await api(u);VF.list=r.results;VF.deep=r.deep;VF.state='ok';renderNear()}catch(e){VF.state='err';VF.err=e.message;renderNear()}
+    // deeper OpenStreetMap scan is slower; merge it in when it lands
+    try{const r=await api(u+'&deep=1');if(r.deep&&r.results.length){VF.list=r.results;VF.deep=r.deep;VF.state='ok';renderNear()}}catch{}
+  },e=>{VF.state=e.code===1?'denied':'err';VF.err='Could not get your location';renderNear()},{enableHighAccuracy:false,timeout:12000,maximumAge:600000});
+}
+const fold=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ');
+function editDist(a,b){if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+const ALIAS={prk:'park',ctr:'center',rec:'recreation',st:'street',ave:'avenue',pb:'pickleball',gym:'gym',fitnes:'fitness',tenis:'tennis',pickelball:'pickleball',picklball:'pickleball'};
+// score how well a typed query matches a venue: every word must hit a word prefix, or be 1-2 typos away
+function vMatch(v,q){const hay=fold([v.name,VK[v.kind][0],v.address].join(' ')).split(/\s+/).filter(Boolean);let sc=0;
+  for(let w of fold(q).split(/\s+/).filter(Boolean)){w=ALIAS[w]||w;let best=0;
+    for(const h of hay){if(h.startsWith(w)){best=Math.max(best,3);break}if(w.length>=4){const d=editDist(w,h.slice(0,Math.max(w.length,h.length)));if(d<=(w.length>=7?2:1))best=Math.max(best,2);else if(w.length>=4&&editDist(w,h.slice(0,w.length))<=1)best=Math.max(best,1)}}
+    if(!best)return 0;sc+=best}return sc}
+const nearRow=v=>`<button class="row" onclick="venueForm(VF.list.find(x=>x.id==='${v.id}'))">${kIc(v.kind)}<div class="main"><div class="t">${esc(v.name)}</div><div class="s">${VK[v.kind][0]}${v.courts?` · ${v.courts} courts`:''} · ${miles(v.distance)}${v.address?' · '+esc(v.address):''}</div></div>${ic('chev','color:var(--dim)')}</button>`;
+// remote results go under the near-you matches, minus anything already shown
+function moreHtml(shown){
+  const st=VF.moreState;if(!st)return'';
+  const h=`<div class="eyebrow" style="display:flex;justify-content:space-between"><span>More places</span>${VF.more&&VF.more.corrected?`<span style="text-transform:none;letter-spacing:0;font-weight:500">for “${esc(VF.more.corrected)}”</span>`:''}</div>`;
+  if(st==='loading')return h+`<div class="list">${[0,1].map(()=>`<div class="row"><span class="vk skel"></span><div class="main"><div class="skel" style="height:14px;width:55%;margin-bottom:6px"></div><div class="skel" style="height:11px;width:35%"></div></div></div>`).join('')}</div>`;
+  if(st==='err')return h+`<div class="vs-h">${esc(VF.err2||'Search failed')}</div>`;
+  const key=x=>fold(x.name||x.address).trim();const seen=new Set(shown.map(key));
+  const rest=VF.more.results.filter(x=>{const k=key(x);if(seen.has(k))return false;seen.add(k);return true});window._sug=rest;
+  return h+(rest.length?`<div class="list">${rest.map((x,i)=>`<button class="row" onclick="pickSug(${i})">${kIc(x.kind)}<div class="main"><div class="t">${esc(x.name||x.address)}</div><div class="s">${[x.name?esc(x.address):'',x.distance!=null?miles(x.distance):''].filter(Boolean).join(' · ')}</div></div>${ic('chev','color:var(--dim)')}</button>`).join('')}</div>`
+    :`<div class="vs-h">${shown.length?'No other matches.':'No matches. Check the spelling or add the city.'}</div>`);
+}
+function renderNear(){
+  const el=$('#vnear');if(!el)return;
+  const head=(t,extra='')=>`<div class="eyebrow" style="display:flex;justify-content:space-between;align-items:center"><span>${t}</span>${extra}</div>`;
+  if(VF.state==='locating'||VF.state==='loading'||VF.state==='idle')return el.innerHTML=head('Near you')+`<div class="list">${[0,1,2,3].map(()=>`<div class="row"><span class="vk skel"></span><div class="main"><div class="skel" style="height:14px;width:60%;margin-bottom:6px"></div><div class="skel" style="height:11px;width:40%"></div></div></div>`).join('')}</div><div class="vs-h" style="text-align:center">${VF.state==='locating'?'Getting your location…':'Finding pickleball, tennis and gyms nearby…'}</div>`;
+  if(VF.q&&VF.q.length>=2&&VF.state!=='ok')return el.innerHTML=moreHtml([]);
+  if(VF.state==='denied'||VF.state==='nogeo')return el.innerHTML=head('Near you')+`<div class="calc">${ic('pin','width:16px;height:16px;vertical-align:-3px')} Location is off, so we can't list nearby courts. Search by name or address above, or allow location for this site in <b>Settings → Safari → Location</b>. <button class="pill" style="margin-top:8px;min-height:32px" onclick="locate()">Try again</button></div>`;
+  if(VF.state==='err')return el.innerHTML=head('Near you')+`<div class="calc">${esc(VF.err||'Nearby search failed')}. Search above instead. <button class="pill" style="min-height:32px" onclick="locate()">Retry</button></div>`;
+  const counts={all:VF.list.length};VF.list.forEach(v=>{const k=v.kind==='rec'?'gym':v.kind;counts[k]=(counts[k]||0)+1});
+  const f=VF.filter,q=(VF.q||'').length>=2?VF.q:'';
+  let list=VF.list.filter(v=>f==='all'||v.kind===f||(f==='gym'&&v.kind==='rec'));
+  if(q)list=list.map(v=>[v,vMatch(v,q)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||a[0].distance-b[0].distance).map(x=>x[0]);
+  const chips=[['all','All'],['pickleball','Pickleball'],['tennis','Tennis'],['gym','Gyms']].filter(([k])=>k==='all'||counts[k]);
+  if(q)return el.innerHTML=head(`Near you · ${list.length}`)+(list.length?`<div class="list">${list.map(nearRow).join('')}</div>`:`<div class="vs-h">Nothing nearby matches “${esc(q)}”.</div>`)+moreHtml(list);
+  el.innerHTML=head(`Near you · ${VF.list.length}`,VF.deep?'':'<span class="vs-h" style="margin:0;text-transform:none;letter-spacing:0">Still scanning…</span>')+
+    (chips.length>2?`<div class="vchips">${chips.map(([k,l])=>`<button class="${k===f?'on':''}" onclick="VF.filter='${k}';renderNear()">${l}${k==='all'?'':` <span>${counts[k]}</span>`}</button>`).join('')}</div>`:'')+
+    (list.length?`<div class="list">${list.map(nearRow).join('')}</div>`
+      :`<div class="calc">No courts or gyms found within about 6 miles. Search above or enter the address.</div>`);
+}
+function venueForm(v){
+  v=v||{};const unnamed=v.unnamed;
+  openSheet(`<h2>${v.name&&!unnamed?esc(v.name):'New venue'}</h2>${v.kind&&VK[v.kind]?`<div class="muted">${VK[v.kind][0]}${v.distance!=null?' · '+miles(v.distance)+' away':''}</div>`:''}<div style="height:12px"></div>
+  <div class="field"><label>Name</label><input id="ln" value="${esc(unnamed?'':v.name||'')}" placeholder="${unnamed?esc(v.name)+' (give it a name)':'Riverside Courts'}" autocapitalize="words"></div>
+  <div class="field" style="position:relative"><label>Address</label><input id="la" value="${esc(v.address||'')}" placeholder="Start typing, we'll fix typos" autocomplete="off" autocorrect="off" spellcheck="false"><div id="lasug" class="vsug"></div></div>
+  <div class="two"><div class="field"><label>Courts</label>${stepper('lc',v.courts||(v.kind==='tennis'||v.kind==='pickleball'?4:3),1)}</div><div class="field"><label>Minutes / game</label>${stepper('lm',20,5)}</div></div>
+  <div class="field"><label>Usual start time</label><input id="lt" type="time" value="18:00"></div>
+  <div class="err" id="le"></div><button class="btn" id="lsave">Save venue</button>`);
+  let geo={lat:v.lat??null,lon:v.lon??null,kind:v.kind||null,osmId:v.id&&String(v.id).startsWith('osm:')?v.id:null},tm=null,seq=0;
+  window.pickAddr=i=>{const x=window._sug[i];$('#la').value=x.address||x.full;if(!$('#ln').value&&x.name)$('#ln').value=x.name;geo={...geo,lat:x.lat,lon:x.lon,kind:geo.kind||x.kind};$('#lasug').innerHTML=''};
+  $('#la').oninput=e=>{geo.lat=geo.lon=null;clearTimeout(tm);const q=e.target.value.trim();if(q.length<4){$('#lasug').innerHTML='';return}
+    tm=setTimeout(async()=>{const my=++seq;try{const r=await placeSearch(q);if(my===seq)renderSug(r,q,'lasug','pickAddr')}catch{}},350)};
+  $('#lsave').onclick=async()=>{
+    const name=$('#ln').value.trim(),address=$('#la').value.trim();
+    if(!name)return $('#le').textContent='Give the venue a name';
+    if(!address&&geo.lat==null)return $('#le').textContent='Add an address so players can find it';
+    // typed an address but never picked a suggestion: snap to the best match so typos get fixed
+    let addr=address;
+    if(address&&geo.lat==null){try{const r=await placeSearch(address);const b=r.results[0];if(b&&confirm(`Use this address?\n\n${b.address||b.full}`)){addr=b.address||b.full;geo={...geo,lat:b.lat,lon:b.lon}}}catch{}}
+    post('locations',{name,address:addr,...geo,defaults:{courts:+$('#lc').value,startTime:$('#lt').value,gameMinutes:+$('#lm').value}}).then(()=>{closeSheet();toast('Venue saved');go('#/locations')}).catch(fail)};
+  if(unnamed)setTimeout(()=>$('#ln')?.focus(),300);
+}
+
+// iOS-style swipe from the left edge goes back one layer
+(()=>{let x0=null,y0=0;addEventListener('touchstart',e=>{const t=e.touches[0];x0=t.clientX<24&&!$('#sheetwrap')?t.clientX:null;y0=t.clientY},{passive:true});
+ addEventListener('touchend',e=>{if(x0==null)return;const t=e.changedTouches[0];if(t.clientX-x0>80&&Math.abs(t.clientY-y0)<60){const b=app.querySelector('.bar .icon-btn[aria-label="Back"]');b&&b.click()}x0=null},{passive:true})})();
+// iPhone Safari: explain Add to Home Screen once (there's no install prompt on iOS)
+(()=>{const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ if(!ios||standalone||localStorage.iosHint)return;setTimeout(()=>{const d=document.createElement('div');d.className='ios-hint';d.setAttribute('role','status');
+ d.innerHTML='Get the app: tap <b>Share</b> then <b>Add to Home Screen</b>. Rally opens full screen like a regular app.<button aria-label="Dismiss">×</button>';
+ d.querySelector('button').onclick=()=>{localStorage.iosHint=1;d.remove()};document.body.appendChild(d)},1500)})();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+// Live refresh: re-pull league data every 20s while viewing a league and not mid-edit.
+setInterval(()=>{if(document.hidden||$('#sheetwrap')||UX.hasChanges()||UX.saving||!/^#\/l\/[^/]+(\/(games|standings|bracket))?$/.test(location.hash))return;const y=app.querySelector('.body')?.scrollTop||0;lastDepth=1;route({refresh:true,background:true}).then(()=>{const b=app.querySelector('.body');if(b)b.scrollTop=y;const s=app.querySelector('.screen');s&&s.classList.remove('in-r','in-l','in-f')})},20000);
+route();
+</script></body></html>
