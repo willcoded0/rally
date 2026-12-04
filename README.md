@@ -50,3 +50,8 @@ Venue autocomplete uses Photon, with nearby discovery through Overpass. Provider
 
 ## GitHub Pages
 The frontend (`public/`) is published to https://willcoded0.github.io/rally/ by `.github/workflows/pages.yml`. The build sets `window.RALLY_API` in `config.js` to the live Django API at https://pickleball.batmap.win, which allows that origin through `rally/cors.py` (override with `RALLY_CORS_ORIGINS`). GitHub Pages only hosts static files, so the Django backend and database still run on the server.
+
+## Testing the GitHub Pages deployment
+`npm run test:all` runs everything (17 suites): Django unit tests, API matrix, season simulations, every browser suite against a local server, every browser suite again against the **live GitHub Pages frontend**, and a read-only production smoke test.
+- `tests/pages-mode.js` loads the real published site from GitHub Pages and routes its API calls to a disposable local Django database, so full create/score/edit workflows are tested on Pages without touching production data.
+- `tests/pages-smoke.js` (`npm run test:smoke`) checks 52 things on the real deployment: every asset, icons, manifest, service worker, CORS allow/deny rules, auth refusals, phone/tablet/desktop in light and dark mode, offline behaviour. It only reads production, apart from one intentionally failed login.
